@@ -5,6 +5,7 @@ import { formatDate, formatFriendlyDate, isoDate, MONTH_NAMES } from '../lib/dat
 import { buildInstallmentTransactions } from '../lib/invoices'
 import { readPdfInvoiceLines } from '../lib/pdfInvoice'
 import { formatBRL } from '../lib/money'
+import { ONBOARDING_KEY } from '../lib/onboarding'
 import { createInitialState } from '../lib/storage'
 
 vi.mock('../lib/pdfInvoice', () => ({ readPdfInvoiceLines: vi.fn() }))
@@ -19,6 +20,7 @@ function passwordError(code: number): Error {
 describe('aplicação', () => {
   beforeEach(() => {
     localStorage.clear()
+    localStorage.setItem(ONBOARDING_KEY, 'true')
     readPdfMock.mockReset()
   })
 

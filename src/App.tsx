@@ -14,11 +14,13 @@ import { LancamentoModal } from './components/LancamentoModal'
 import { SenhaPdfModal } from './components/SenhaPdfModal'
 import { SplashScreen } from './components/SplashScreen'
 import { SummaryCards } from './components/SummaryCards'
+import { TOUR_STEPS, WelcomeTour } from './components/WelcomeTour'
 import { boxTargetMonth } from './lib/boxes'
 import { applyRecurrenceChange, calculateAnnualFlow, getCurrentPosition } from './lib/calc'
 import { daysInMonth, isoDate, todayIso } from './lib/dates'
 import { parseInvoiceDocument } from './lib/invoices'
 import type { InstallmentFilter, InvoiceItemDraft, InvoiceParseResult } from './lib/invoices'
+import { hasCompletedOnboarding, markOnboardingCompleted } from './lib/onboarding'
 import { pdfPasswordIssue } from './lib/pdfPassword'
 import { loadPrivacyMode, PrivacyContext, privacyFormatter, savePrivacyMode } from './lib/privacy'
 import {
@@ -166,7 +168,19 @@ export default function App() {
   const [showSplash, setShowSplash] = useState(true)
   const [privacyHidden, setPrivacyHidden] = useState(loadPrivacyMode)
   const [backupInfo, setBackupInfo] = useState<BackupInfo | null>(() => loadBackupInfo())
+  const [tourStep, setTourStep] = useState<number | null>(() => hasCompletedOnboarding() ? null : 0)
   const finishSplash = useCallback(() => setShowSplash(false), [])
+
+  const finishTour = useCallback(() => {
+    markOnboardingCompleted()
+    setTourStep(null)
+    setTab('fluxo')
+    setViewMode('month')
+    setFocusedMonth(new Date().getMonth())
+    const focusFluxoTab = () => document.querySelector<HTMLButtonElement>('[data-tour-tab="fluxo"]')?.focus()
+    if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(focusFluxoTab)
+    else focusFluxoTab()
+  }, [])
 
   const togglePrivacy = useCallback(() => {
     setPrivacyHidden((previous) => {
@@ -496,6 +510,17 @@ export default function App() {
     setToast('Dados limpos.')
   }
 
+  function goToTourStep(next: number) {
+    const clamped = Math.max(0, Math.min(TOUR_STEPS.length - 1, next))
+    const step = TOUR_STEPS[clamped]
+    setTourStep(clamped)
+    setTab(step.tab)
+    if (step.tab === 'fluxo') {
+      setViewMode('month')
+      setFocusedMonth(new Date().getMonth())
+    }
+  }
+
   return (
     <PrivacyContext.Provider value={privacy}>
     <div className="min-h-screen bg-[#F5F7FA] text-slate-900">
@@ -509,6 +534,7 @@ export default function App() {
           <div className="flex items-center gap-2">
             <button
               type="button"
+              data-tour="privacy-toggle"
               onClick={privacy.toggle}
               aria-label={privacy.hidden ? 'Mostrar valores' : 'Ocultar valores'}
               aria-pressed={privacy.hidden}
@@ -548,6 +574,7 @@ export default function App() {
               <button
                 key={item.id}
                 type="button"
+                data-tour-tab={item.id}
                 onClick={() => setTab(item.id)}
                 aria-current={tab === item.id ? 'page' : undefined}
                 className={`flex items-center gap-2 border-b-2 px-4 py-3.5 text-sm font-bold transition ${
@@ -622,6 +649,7 @@ export default function App() {
             onCopyBackup={copyBackup}
             onPasteBackup={pasteBackup}
             backupInfo={backupInfo}
+            onReplayTour={() => goToTourStep(0)}
             onExportTransactionsCsv={() =>
               downloadTextFile(`lancamentos-${state.year}.csv`, exportTransactionsCsv(state), 'text/csv')
             }
@@ -641,6 +669,7 @@ export default function App() {
               <button
                 key={item.id}
                 type="button"
+                data-tour-tab={item.id}
                 onClick={() => setTab(item.id)}
                 aria-current={tab === item.id ? 'page' : undefined}
                 className={`flex min-h-[56px] flex-col items-center gap-1 py-3 text-[10px] font-bold transition ${
@@ -720,6 +749,10 @@ export default function App() {
         >
           {toast}
         </div>
+      )}
+
+      {!showSplash && tourStep !== null && (
+        <WelcomeTour step={tourStep} onStepChange={goToTourStep} onFinish={finishTour} />
       )}
 
       {showSplash && <SplashScreen onFinish={finishSplash} />}

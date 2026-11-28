@@ -44,7 +44,7 @@ export function Cartoes({ state, onAdd, onEdit, onDelete, onImportPdf, onManual 
   }
 
   return (
-    <section>
+    <section data-tour="cards">
       <header className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">Cartões</h2>

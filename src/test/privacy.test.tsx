@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import App from '../App'
 import { isoDate } from '../lib/dates'
+import { ONBOARDING_KEY } from '../lib/onboarding'
 import { createInitialState } from '../lib/storage'
 
 const STORAGE_KEY = 'fluxo-caixinhas:v1'
@@ -19,6 +20,7 @@ function hasValue(value: string): boolean {
 describe('Modo Privacidade', () => {
   beforeEach(() => {
     localStorage.clear()
+    localStorage.setItem(ONBOARDING_KEY, 'true')
   })
 
   afterEach(() => {

@@ -93,6 +93,11 @@ textarea {
 }
 
 @layer utilities {
+  [data-tour] {
+    scroll-margin-top: 100px;
+    scroll-margin-bottom: 180px;
+  }
+
   .money {
     font-variant-numeric: tabular-nums;
     font-feature-settings: 'tnum';

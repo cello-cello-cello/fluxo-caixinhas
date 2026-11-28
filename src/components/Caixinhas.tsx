@@ -29,7 +29,7 @@ export function Caixinhas({ state, position, monthFlow, onAdd, onEdit, onDelete,
     .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
 
   return (
-    <section>
+    <section data-tour="boxes">
       <header className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">Caixinhas</h2>

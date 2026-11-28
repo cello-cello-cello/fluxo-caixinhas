@@ -104,7 +104,7 @@ export function Graficos({ state, flow }: GraficosProps) {
   )
 
   return (
-    <section>
+    <section data-tour="charts">
       <header className="mb-5">
         <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">Gráficos</h2>
       </header>

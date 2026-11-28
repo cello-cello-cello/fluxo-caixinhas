@@ -17,6 +17,7 @@ interface DadosProps {
   onCopyBackup: () => Promise<boolean>
   onPasteBackup: (text: string) => boolean
   backupInfo: BackupInfo | null
+  onReplayTour: () => void
   onExportTransactionsCsv: () => void
   onExportBoxesCsv: () => void
   onReset: () => void
@@ -33,6 +34,7 @@ export function Dados({
   onCopyBackup,
   onPasteBackup,
   backupInfo,
+  onReplayTour,
   onExportTransactionsCsv,
   onExportBoxesCsv,
   onReset,
@@ -102,8 +104,16 @@ export function Dados({
 
   return (
     <section>
-      <header className="mb-5">
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">Dados</h2>
+        <button
+          type="button"
+          data-tour="replay-tour"
+          onClick={onReplayTour}
+          className="btn-soft min-h-10 !px-3 !py-2 text-xs"
+        >
+          <Sparkles size={14} /> Rever tour de boas-vindas
+        </button>
       </header>
 
       <article className="card mb-4 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
@@ -159,7 +169,7 @@ export function Dados({
           <p className="mt-2 text-xs leading-relaxed text-slate-400">Defina o saldo inicial do 1º ano.</p>
         </article>
 
-        <article className="card flex h-full flex-col p-5 sm:p-6">
+        <article data-tour="backup" className="card flex h-full flex-col p-5 sm:p-6">
           <div className="mb-4 flex items-center gap-2">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#EEF4F0] text-[#3A5743]">
               <Download size={17} />

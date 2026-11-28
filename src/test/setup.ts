@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest'
+import { ONBOARDING_KEY } from '../lib/onboarding'
 
 if (typeof globalThis.localStorage === 'undefined') {
   const store = new Map<string, string>()
@@ -22,3 +23,5 @@ if (typeof globalThis.localStorage === 'undefined') {
     Object.defineProperty(window, 'localStorage', { value: memoryStorage, configurable: true })
   }
 }
+
+localStorage.setItem(ONBOARDING_KEY, 'true')

@@ -175,6 +175,7 @@ export function FluxoAnual({
           role="group"
           aria-label="Meses do ano"
           data-testid="month-strip"
+          data-tour="month-strip"
           onMouseDown={startDrag}
           onClickCapture={handleClickCapture}
           className={`no-scrollbar flex flex-1 touch-pan-x gap-2 overflow-x-auto pb-1 ${dragging ? 'cursor-grabbing select-none' : 'cursor-grab'}`}
@@ -214,7 +215,7 @@ export function FluxoAnual({
         </button>
       </div>
 
-      <article className="card mb-5 flex items-center justify-between gap-4 p-4 sm:p-5" aria-label="Respiro">
+      <article data-tour="respiro" className="card mb-5 flex items-center justify-between gap-4 p-4 sm:p-5" aria-label="Respiro">
         <div className="flex items-center gap-3">
           <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${respiroStatus.dot}`} aria-hidden="true" />
           <div>
@@ -250,7 +251,7 @@ export function FluxoAnual({
             <MiniStat label="Fechamento" value={month.closingBalanceCents} tone="auto" />
           </div>
 
-          <div className="mt-6 divide-y divide-[#E6EAF0] border-t border-[#E6EAF0]">
+          <div data-tour="daily-flow" className="mt-6 divide-y divide-[#E6EAF0] border-t border-[#E6EAF0]">
             {month.days.map((day) => {
               const weekday = weekdayShort(flow.year, month.month, day.day)
               const weekend = isWeekend(flow.year, month.month, day.day)
