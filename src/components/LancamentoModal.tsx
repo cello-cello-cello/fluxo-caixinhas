@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
-import { ArrowDownLeft, ArrowUpRight, Pencil, PiggyBank, Trash2, Undo2, X } from 'lucide-react'
+import type { ChangeEvent, FormEvent } from 'react'
+import { ArrowDownLeft, ArrowUpRight, Paperclip, Pencil, PiggyBank, Trash2, Undo2, Upload, X } from 'lucide-react'
 import { availableFor, expandTransactions, occurrenceMonthKey, resolveBaseId } from '../lib/calc'
 import { CATEGORIES, TRANSACTION_TYPES } from '../lib/constants'
 import { formatDate, formatFriendlyDate, isoDate, MONTH_NAMES, parseIsoDate, previousBusinessDayIso } from '../lib/dates'
 import { centsToInput, parseAmountToCents } from '../lib/money'
 import { usePrivacy } from '../lib/privacy'
+import { linkedReceiptForTransaction } from '../lib/receipts'
 import { createId } from '../lib/storage'
-import type { AppState, RecurrenceChange, RecurrenceScope, Transaction, TransactionType } from '../types'
+import type { AppState, Receipt, RecurrenceChange, RecurrenceScope, Transaction, TransactionType } from '../types'
 
 interface LancamentoModalProps {
   state: AppState
@@ -18,6 +19,7 @@ interface LancamentoModalProps {
   onClose: () => void
   onSave: (transaction: Transaction, change?: RecurrenceChange) => void
   onDelete: (id: string, closeAfter?: boolean, change?: RecurrenceChange) => void
+  onAttachReceipt: (file: File, transaction: Transaction) => Promise<void>
 }
 
 const TYPE_ICONS: Record<TransactionType, typeof ArrowDownLeft> = {
@@ -87,6 +89,7 @@ export function LancamentoModal({
   onClose,
   onSave,
   onDelete,
+  onAttachReceipt,
 }: LancamentoModalProps) {
   const { formatBRL: formatMoney, formatBRLCompact: formatMoneyCompact } = usePrivacy()
   const initialBaseId = transaction?.sourceId ?? transaction?.id ?? null
@@ -129,6 +132,9 @@ export function LancamentoModal({
   const [scope, setScope] = useState<RecurrenceScope>('series')
   const [adjustToBusinessDay, setAdjustToBusinessDay] = useState(initialBase?.adjustToBusinessDay === true)
   const firstField = useRef<HTMLInputElement>(null)
+  const attachInput = useRef<HTMLInputElement>(null)
+  const [attachTarget, setAttachTarget] = useState<Transaction | null>(null)
+  const [viewingReceipt, setViewingReceipt] = useState<Receipt | null>(null)
 
   const isTransfer = type === 'guardar' || type === 'resgatar'
   const minDate = isoDate(editingYear === null ? state.year : Math.min(state.year, editingYear), 0, 1)
@@ -160,6 +166,20 @@ export function LancamentoModal({
   const dayFromBox = dayTransactions
     .filter((item) => item.type === 'resgatar')
     .reduce((sum, item) => sum + item.amountCents, 0)
+
+  function requestAttachment(transaction: Transaction) {
+    setAttachTarget(transaction)
+    attachInput.current?.click()
+  }
+
+  async function handleAttachment(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    const target = attachTarget
+    setAttachTarget(null)
+    if (!file || !target) return
+    await onAttachReceipt(file, target)
+  }
 
   useEffect(() => {
     firstField.current?.focus()
@@ -298,6 +318,7 @@ export function LancamentoModal({
   const showScope = Boolean(editingOccurrenceMonth || (pendingItem && changeFor(pendingItem)))
 
   return (
+    <>
     <div
       className="modal-backdrop sm:items-center sm:p-6"
       onMouseDown={(event) => {
@@ -310,6 +331,14 @@ export function LancamentoModal({
         aria-labelledby="lancamento-title"
         className="modal-card max-w-lg sm:rounded-[20px]"
       >
+        <input
+          ref={attachInput}
+          type="file"
+          accept="application/pdf,.pdf,image/*,.jpg,.jpeg,.png,.heic"
+          aria-label="Anexar arquivo de comprovante"
+          className="hidden"
+          onChange={handleAttachment}
+        />
         <header className="modal-header sm:px-6">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -357,6 +386,7 @@ export function LancamentoModal({
                   (candidate) => candidate.id === resolveBaseId(expandedTransactions, item.id),
                 )
                 const itemEnd = item.recurrenceEnd ?? defaultRecurrenceEnd(base?.date ?? item.date)
+                const receipt = item.type === 'saida' ? linkedReceiptForTransaction(state.receipts, item) : undefined
 
                 return (
                   <li key={item.id} className={`flex items-center gap-2 py-2 ${editingId === item.id ? 'rounded-xl bg-[#E5EFFB] px-2' : ''}`}>
@@ -370,6 +400,33 @@ export function LancamentoModal({
                         {box ? ` · ${box.name}` : ''}
                         {item.recurrenceDay ? ` · Mensal até ${recurrenceEndLabel(itemEnd)}` : ''}
                       </p>
+                      {item.type === 'saida' && (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          {receipt ? (
+                            <button
+                              type="button"
+                              onClick={() => setViewingReceipt(receipt)}
+                              aria-label={`Ver comprovante de ${item.description}`}
+                              className="chip gap-1 border-0 bg-[#E3F5E9] text-[#2F6B47] transition hover:bg-[#d3eddd]"
+                            >
+                              <Paperclip size={11} /> Comprovante OK
+                            </button>
+                          ) : (
+                            <>
+                              <span className="chip bg-[#FFF0EA] text-[#B23F2E]">Sem comprovante</span>
+                              <button
+                                type="button"
+                                onClick={() => requestAttachment(item)}
+                                aria-label={`Anexar comprovante de ${item.description}`}
+                                title="Anexar comprovante"
+                                className="inline-flex min-h-7 items-center gap-1 rounded-lg bg-white px-2 text-[10px] font-extrabold text-[#153F78] ring-1 ring-slate-200 transition hover:bg-[#E5EFFB]"
+                              >
+                                <Upload size={11} /> Anexar
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      )}
                     </div>
                     <span className={`money shrink-0 text-xs font-extrabold sm:text-sm ${style.text}`}>
                       {positive ? '+ ' : '− '}
@@ -666,5 +723,34 @@ export function LancamentoModal({
         </footer>
       </div>
     </div>
+
+    {viewingReceipt && (
+      <div
+        className="modal-backdrop sm:items-center sm:p-6"
+        onMouseDown={(event) => { if (event.target === event.currentTarget) setViewingReceipt(null) }}
+      >
+        <div role="dialog" aria-modal="true" aria-label="Visualizar comprovante" className="modal-card sm:max-w-2xl sm:rounded-[20px]">
+          <header className="modal-header">
+            <div className="min-w-0">
+              <p className="modal-kicker">Arquivo</p>
+              <h3 className="truncate text-base font-extrabold text-slate-900">{viewingReceipt.fileName}</h3>
+            </div>
+            <button type="button" onClick={() => setViewingReceipt(null)} aria-label="Fechar visualização" className="grid h-10 w-10 place-items-center rounded-xl border border-[#E6EAF0] text-slate-400 transition hover:text-slate-900">
+              <X size={17} />
+            </button>
+          </header>
+          <div className="modal-body flex min-h-64 items-center justify-center bg-[#F8FAFC]">
+            {viewingReceipt.mimeType === 'application/pdf' ? (
+              <a href={viewingReceipt.dataUrl} target="_blank" rel="noreferrer" className="btn-primary">
+                <Paperclip size={16} /> Abrir PDF
+              </a>
+            ) : (
+              <img src={viewingReceipt.dataUrl} alt={viewingReceipt.fileName} className="max-h-[65vh] w-auto rounded-xl" />
+            )}
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   )
 }

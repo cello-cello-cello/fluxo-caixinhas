@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import App from '../App'
-import { formatDate, formatFriendlyDate, isoDate, MONTH_NAMES } from '../lib/dates'
+import { formatDate, formatFriendlyDate, isoDate, MONTH_NAMES, todayIso } from '../lib/dates'
 import { buildInstallmentTransactions } from '../lib/invoices'
 import { readPdfInvoiceLines } from '../lib/pdfInvoice'
 import { formatBRL } from '../lib/money'
@@ -1069,5 +1069,165 @@ describe('aplicação', () => {
 
     fireEvent.change(screen.getByLabelText('Buscar'), { target: { value: 'inexistente' } })
     expect(screen.queryByText(file.name)).not.toBeInTheDocument()
+  })
+
+  it('mostra no dia o comprovante vinculado e a tag de pendente', () => {
+    const year = new Date().getFullYear()
+    const month = new Date().getMonth()
+    const date = isoDate(year, month, 1)
+    const state = createInitialState(year)
+    state.transactions = [
+      { id: 'luz', date, description: 'Conta de luz', category: 'Energia', type: 'saida', amountCents: 8_790 },
+      { id: 'net', date, description: 'Internet', category: 'Internet', type: 'saida', amountCents: 9_990 },
+    ]
+    state.receipts = [{
+      id: 'r1',
+      fileName: 'conta-de-luz.png',
+      mimeType: 'image/png',
+      sizeBytes: 1024,
+      dataUrl: 'data:image/png;base64,aGVsbG8=',
+      amountCents: 8_790,
+      date,
+      category: 'Energia',
+      note: '',
+      transactionId: 'luz',
+      createdAt: '2026-05-11T12:00:00.000Z',
+    }]
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /^1 de .*: saldo/ }))
+    const dialog = screen.getByRole('dialog')
+
+    expect(within(dialog).getByRole('button', { name: 'Ver comprovante de Conta de luz' })).toBeInTheDocument()
+    expect(within(dialog).getByText('Sem comprovante')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Anexar comprovante de Internet' })).toBeInTheDocument()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Ver comprovante de Conta de luz' }))
+    expect(screen.getByRole('dialog', { name: 'Visualizar comprovante' })).toBeInTheDocument()
+    expect(screen.getByText('conta-de-luz.png')).toBeInTheDocument()
+  })
+
+  it('abre o comprovante com os dados do lançamento ao anexar pelo Fluxo', async () => {
+    const year = new Date().getFullYear()
+    const month = new Date().getMonth()
+    const date = isoDate(year, month, 1)
+    const state = createInitialState(year)
+    state.transactions = [{
+      id: 'tel',
+      date,
+      description: 'Conta de telefone',
+      category: 'Telefone',
+      type: 'saida',
+      amountCents: 8_790,
+    }]
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /^1 de .*: saldo/ }))
+    const dayDialog = screen.getByRole('dialog')
+    fireEvent.click(within(dayDialog).getByRole('button', { name: 'Anexar comprovante de Conta de telefone' }))
+    const input = within(dayDialog).getByLabelText('Anexar arquivo de comprovante') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [new File(['conta'], 'conta.png', { type: 'image/png' })] } })
+
+    const dialog = await screen.findByRole('dialog', { name: 'Editar comprovante' })
+    expect(within(dialog).getByLabelText('Valor (R$)')).toHaveValue('87,90')
+    expect(within(dialog).getByLabelText('Data do pagamento')).toHaveValue(date)
+    expect(within(dialog).getByLabelText('Tipo/Categoria')).toHaveValue('Telefone')
+    expect(within(dialog).getByLabelText('Observação curta')).toHaveValue('Conta de telefone')
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar comprovante' }))
+    await waitFor(() => {
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
+      expect(stored.receipts).toHaveLength(1)
+      expect(stored.receipts[0].transactionId).toBe('tel')
+      expect(stored.transactions).toHaveLength(1)
+    })
+  })
+
+  it('propõe vincular ao lançar também no Fluxo quando já existe saída igual', async () => {
+    const date = todayIso()
+    const state = createInitialState(new Date().getFullYear())
+    state.transactions = [{
+      id: 'existente',
+      date,
+      description: 'Conta antiga',
+      category: 'Telefone',
+      type: 'saida',
+      amountCents: 8_790,
+    }]
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+
+    render(<App />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Comprovantes' })[0])
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [new File(['conta'], 'conta.png', { type: 'image/png' })] } })
+
+    const dialog = await screen.findByRole('dialog', { name: 'Editar comprovante' })
+    fireEvent.change(within(dialog).getByLabelText('Data do pagamento'), { target: { value: date } })
+    fireEvent.change(within(dialog).getByLabelText('Valor (R$)'), { target: { value: '87,90' } })
+    fireEvent.click(within(dialog).getByLabelText('Lançar também no Fluxo'))
+    expect(within(dialog).getByText('Já existe um lançamento parecido')).toBeInTheDocument()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar comprovante' }))
+    await waitFor(() => {
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
+      expect(stored.transactions).toHaveLength(1)
+      expect(stored.receipts).toHaveLength(1)
+      expect(stored.receipts[0].transactionId).toBe('existente')
+    })
+  })
+
+  it('cria a saída ao lançar também no Fluxo sem lançamento parecido', async () => {
+    const state = createInitialState(new Date().getFullYear())
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+
+    render(<App />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Comprovantes' })[0])
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [new File(['conta'], 'conta-R$87,90.png', { type: 'image/png' })] } })
+
+    const dialog = await screen.findByRole('dialog', { name: 'Editar comprovante' })
+    fireEvent.click(within(dialog).getByLabelText('Lançar também no Fluxo'))
+    expect(within(dialog).getByText(/Uma saída será criada/)).toBeInTheDocument()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar comprovante' }))
+    await waitFor(() => {
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
+      expect(stored.transactions).toHaveLength(1)
+      expect(stored.transactions[0]).toMatchObject({
+        date: todayIso(),
+        type: 'saida',
+        amountCents: 8_790,
+      })
+      expect(stored.receipts[0].transactionId).toBe(stored.transactions[0].id)
+    })
+  })
+
+  it('mostra o radar de pendentes e permite anexar pela aba Comprovantes', async () => {
+    const date = todayIso()
+    const state = createInitialState(new Date().getFullYear())
+    state.transactions = [{
+      id: 'pendente',
+      date,
+      description: 'Boleto pendente',
+      category: 'Outros',
+      type: 'saida',
+      amountCents: 8_790,
+    }]
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+
+    render(<App />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Comprovantes' })[0])
+    expect(screen.getByText(/1 saída de .* sem comprovante/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Ver pendentes' }))
+    expect(screen.getByText('Boleto pendente')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Anexar comprovante de Boleto pendente' }))
+    const input = screen.getByLabelText('Anexar arquivo de comprovante pendente') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [new File(['conta'], 'boleto.png', { type: 'image/png' })] } })
+    const dialog = await screen.findByRole('dialog', { name: 'Editar comprovante' })
+    expect(within(dialog).getByLabelText('Valor (R$)')).toHaveValue('87,90')
+    expect(within(dialog).getByLabelText('Observação curta')).toHaveValue('Boleto pendente')
   })
 })

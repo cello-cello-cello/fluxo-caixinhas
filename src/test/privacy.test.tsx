@@ -168,4 +168,27 @@ describe('Modo Privacidade', () => {
 
     expect(within(screen.getByLabelText('Respiro')).getByText('R$ ••••')).toBeInTheDocument()
   })
+
+  it('oculta os valores do radar de comprovantes pendentes', () => {
+    const state = createInitialState()
+    state.initialBalanceCents = 0
+    state.transactions = [{
+      id: 'pendente',
+      date: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-10`,
+      description: 'Conta pendente',
+      category: 'Outros',
+      type: 'saida',
+      amountCents: 8_790,
+    }]
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+    localStorage.setItem(PRIVACY_KEY, 'true')
+
+    render(<App />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Comprovantes' })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Ver pendentes' }))
+
+    expect(screen.getByText('Conta pendente')).toBeInTheDocument()
+    expect(screen.getAllByText('R$ ••••').length).toBeGreaterThan(0)
+    expect(hasValue('87,90')).toBe(false)
+  })
 })

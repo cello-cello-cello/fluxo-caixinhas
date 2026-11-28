@@ -24,6 +24,7 @@ import type { InstallmentFilter, InvoiceItemDraft, InvoiceParseResult } from './
 import { hasCompletedOnboarding, markOnboardingCompleted } from './lib/onboarding'
 import { pdfPasswordIssue } from './lib/pdfPassword'
 import { loadPrivacyMode, PrivacyContext, privacyFormatter, savePrivacyMode } from './lib/privacy'
+import { buildReceiptForTransaction, isSupportedReceiptFile, prepareReceiptFile } from './lib/receipts'
 import {
   createDemoState,
   createId,
@@ -162,6 +163,7 @@ export default function App() {
   const [viewMode, setViewMode] = useState<ViewMode>('month')
   const [focusedMonth, setFocusedMonth] = useState(() => new Date().getMonth())
   const [draft, setDraft] = useState<LaunchDraft | null>(null)
+  const [receiptPrefill, setReceiptPrefill] = useState<Receipt | null>(null)
   const [boxDraft, setBoxDraft] = useState<{ box?: Box } | null>(null)
   const [cardDraft, setCardDraft] = useState<{ card?: CreditCard } | null>(null)
   const [invoiceDraft, setInvoiceDraft] = useState<InvoiceDraft | null>(null)
@@ -172,6 +174,7 @@ export default function App() {
   const [backupInfo, setBackupInfo] = useState<BackupInfo | null>(() => loadBackupInfo())
   const [tourStep, setTourStep] = useState<number | null>(() => hasCompletedOnboarding() ? null : 0)
   const finishSplash = useCallback(() => setShowSplash(false), [])
+  const clearReceiptPrefill = useCallback(() => setReceiptPrefill(null), [])
 
   const finishTour = useCallback(() => {
     markOnboardingCompleted()
@@ -503,8 +506,30 @@ export default function App() {
     setToast(`${parsed.transactions.length} lançamento(s) importado(s)${parsed.skipped ? ` · ${parsed.skipped} ignorado(s)` : ''}.`)
   }
 
-  function createReceipt(receipt: Receipt) {
-    setState((previous) => ({ ...previous, receipts: [receipt, ...previous.receipts] }))
+  async function attachReceiptFromTransaction(file: File, transaction: Transaction) {
+    if (!isSupportedReceiptFile(file)) {
+      setToast('Selecione um PDF ou imagem.')
+      return
+    }
+
+    try {
+      const prepared = await prepareReceiptFile(file, transaction.date)
+      const receipt = buildReceiptForTransaction(prepared, transaction, createId())
+      setReceiptPrefill(receipt)
+      setDraft(null)
+      setTab('comprovantes')
+      setToast('Confira os dados do comprovante antes de salvar.')
+    } catch {
+      setToast('Não foi possível ler o arquivo.')
+    }
+  }
+
+  function createReceipt(receipt: Receipt, transaction?: Transaction) {
+    setState((previous) => ({
+      ...previous,
+      receipts: [receipt, ...previous.receipts],
+      transactions: transaction ? [...previous.transactions, transaction] : previous.transactions,
+    }))
   }
 
   function updateReceipt(receipt: Receipt) {
@@ -664,6 +689,8 @@ export default function App() {
             onUpdate={updateReceipt}
             onDelete={deleteReceipt}
             onToast={setToast}
+            prefill={receiptPrefill}
+            onPrefillHandled={clearReceiptPrefill}
           />
         )}
 
@@ -727,6 +754,7 @@ export default function App() {
           onClose={() => setDraft(null)}
           onSave={saveTransaction}
           onDelete={deleteTransaction}
+          onAttachReceipt={attachReceiptFromTransaction}
         />
       )}
 

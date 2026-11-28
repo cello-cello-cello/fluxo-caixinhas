@@ -1,20 +1,30 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
-import { Eye, FileText, Image as ImageIcon, Link2, Pencil, Search, Trash2, Upload, X } from 'lucide-react'
+import { Eye, FileText, Image as ImageIcon, Link2, Paperclip, Pencil, Search, Trash2, Upload, X } from 'lucide-react'
+import { expandTransactions } from '../lib/calc'
 import { formatDate, MONTH_NAMES, isValidIsoDate, todayIso } from '../lib/dates'
 import { centsToInput, parseAmountToCents } from '../lib/money'
 import { usePrivacy } from '../lib/privacy'
-import { formatFileSize, prepareReceiptFile, RECEIPT_CATEGORIES } from '../lib/receipts'
+import {
+  buildReceiptForTransaction,
+  formatFileSize,
+  isSupportedReceiptFile,
+  pendingExpensesInMonth,
+  prepareReceiptFile,
+  RECEIPT_CATEGORIES,
+} from '../lib/receipts'
 import { createId } from '../lib/storage'
 import type { Receipt, ReceiptCategory, Transaction } from '../types'
 
 interface ComprovantesProps {
   receipts: Receipt[]
   transactions: Transaction[]
-  onCreate: (receipt: Receipt) => void
+  onCreate: (receipt: Receipt, transaction?: Transaction) => void
   onUpdate: (receipt: Receipt) => void
   onDelete: (id: string) => void
   onToast: (message: string) => void
+  prefill?: Receipt | null
+  onPrefillHandled?: () => void
 }
 
 interface EditForm {
@@ -38,9 +48,18 @@ function monthLabel(value: string): string {
   return `${MONTH_NAMES[month - 1]} de ${year}`
 }
 
-export function Comprovantes({ receipts, transactions, onCreate, onUpdate, onDelete, onToast }: ComprovantesProps) {
+function findMatchingLaunch(transactions: Transaction[], date: string, amount: string): Transaction | undefined {
+  const amountCents = parseAmountToCents(amount)
+  if (amountCents === null || amountCents <= 0 || !isValidIsoDate(date)) return undefined
+  return transactions.find((item) => (
+    item.type === 'saida' && item.date === date && item.amountCents === amountCents
+  ))
+}
+
+export function Comprovantes({ receipts, transactions, onCreate, onUpdate, onDelete, onToast, prefill, onPrefillHandled }: ComprovantesProps) {
   const { formatBRL } = usePrivacy()
   const fileInput = useRef<HTMLInputElement>(null)
+  const pendingInput = useRef<HTMLInputElement>(null)
   const [month, setMonth] = useState('todos')
   const [category, setCategory] = useState<'todos' | ReceiptCategory>('todos')
   const [search, setSearch] = useState('')
@@ -51,6 +70,20 @@ export function Comprovantes({ receipts, transactions, onCreate, onUpdate, onDel
   const [error, setError] = useState<string | null>(null)
   const [viewing, setViewing] = useState<Receipt | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+  const [launchAlso, setLaunchAlso] = useState(false)
+  const [showPending, setShowPending] = useState(false)
+  const [pendingTarget, setPendingTarget] = useState<Transaction | null>(null)
+
+  const expandedTransactions = useMemo(() => expandTransactions(transactions), [transactions])
+  const radarMonth = month === 'todos' ? todayIso().slice(0, 7) : month
+  const pending = useMemo(
+    () => pendingExpensesInMonth(transactions, receipts, radarMonth),
+    [transactions, receipts, radarMonth],
+  )
+  const matchingLaunch = useMemo(
+    () => (draftIsNew && launchAlso ? findMatchingLaunch(expandedTransactions, form.date, form.amount) : undefined),
+    [draftIsNew, launchAlso, expandedTransactions, form.date, form.amount],
+  )
 
   const monthOptions = useMemo(
     () => [...new Set(receipts.map((receipt) => receipt.date.slice(0, 7)))].sort().reverse(),
@@ -95,8 +128,23 @@ export function Comprovantes({ receipts, transactions, onCreate, onUpdate, onDel
     }
   }, [draft, viewing])
 
+  function openPrepared(receipt: Receipt) {
+    setError(null)
+    setLaunchAlso(false)
+    setDraftIsNew(true)
+    setDraft(receipt)
+    setForm({
+      amount: centsToInput(receipt.amountCents),
+      date: receipt.date,
+      category: receipt.category,
+      note: receipt.note,
+      transactionId: receipt.transactionId ?? '',
+    })
+  }
+
   function openEdit(receipt: Receipt) {
     setError(null)
+    setLaunchAlso(false)
     setDraftIsNew(false)
     setDraft(receipt)
     setForm({
@@ -108,44 +156,64 @@ export function Comprovantes({ receipts, transactions, onCreate, onUpdate, onDel
     })
   }
 
-  async function handleFiles(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? [])
-    event.target.value = ''
-    if (files.length === 0) return
+  useEffect(() => {
+    if (!prefill || !onPrefillHandled) return
+    openPrepared(prefill)
+    setLaunchAlso(false)
+    onPrefillHandled()
+  }, [prefill, onPrefillHandled])
 
+  async function prepareFiles(files: File[], target?: Transaction): Promise<Receipt | null> {
     setProcessing(true)
     let lastPrepared: Receipt | null = null
     for (const file of files) {
-      if (file.type !== 'application/pdf' && !file.type.startsWith('image/') && !/\.(pdf|jpe?g|png|heic)$/i.test(file.name)) {
+      if (!isSupportedReceiptFile(file)) {
         onToast(`Formato não suportado: ${file.name}`)
         continue
       }
       try {
-        const prepared = await prepareReceiptFile(file, todayIso())
-        lastPrepared = {
-          id: createId(),
-          ...prepared,
-          note: '',
-          createdAt: new Date().toISOString(),
-        }
+        const prepared = await prepareReceiptFile(file, target?.date ?? todayIso())
+        lastPrepared = target
+          ? buildReceiptForTransaction(prepared, target, createId())
+          : {
+            id: createId(),
+            ...prepared,
+            note: '',
+            createdAt: new Date().toISOString(),
+          }
       } catch {
         onToast(`Não foi possível ler ${file.name}.`)
       }
     }
     setProcessing(false)
-    if (lastPrepared) {
-      setError(null)
-      setDraftIsNew(true)
-      setDraft(lastPrepared)
-      setForm({
-        amount: centsToInput(lastPrepared.amountCents),
-        date: lastPrepared.date,
-        category: lastPrepared.category,
-        note: '',
-        transactionId: '',
-      })
-      onToast('Confira os dados antes de salvar.')
-    }
+    return lastPrepared
+  }
+
+  async function handleFiles(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? [])
+    event.target.value = ''
+    if (files.length === 0) return
+    const receipt = await prepareFiles(files)
+    if (!receipt) return
+    openPrepared(receipt)
+    onToast('Confira os dados antes de salvar.')
+  }
+
+  function startPendingAttach(transaction: Transaction) {
+    setPendingTarget(transaction)
+    pendingInput.current?.click()
+  }
+
+  async function handlePendingFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    const target = pendingTarget
+    setPendingTarget(null)
+    if (!file || !target) return
+    const receipt = await prepareFiles([file], target)
+    if (!receipt) return
+    openPrepared(receipt)
+    onToast('Confira os dados antes de salvar.')
   }
 
   function handleSave(event: FormEvent<HTMLFormElement>) {
@@ -161,7 +229,12 @@ export function Comprovantes({ receipts, transactions, onCreate, onUpdate, onDel
       setError('Informe uma data válida.')
       return
     }
-    const saved: Receipt = {
+    if (draftIsNew && launchAlso && (zero || amountCents === 0)) {
+      setError('Informe um valor maior que zero para lançar no Fluxo.')
+      return
+    }
+
+    let saved: Receipt = {
       ...draft,
       amountCents: zero ? 0 : amountCents ?? 0,
       date: form.date,
@@ -169,14 +242,35 @@ export function Comprovantes({ receipts, transactions, onCreate, onUpdate, onDel
       note: form.note.trim().slice(0, 140),
       transactionId: form.transactionId || undefined,
     }
-    if (draftIsNew) onCreate(saved)
+    let newTransaction: Transaction | undefined
+    if (draftIsNew && launchAlso && !saved.transactionId) {
+      newTransaction = {
+        id: createId(),
+        date: saved.date,
+        description: saved.note || saved.category,
+        category: saved.category,
+        type: 'saida',
+        amountCents: saved.amountCents,
+      }
+      saved = { ...saved, transactionId: newTransaction.id }
+    }
+    if (draftIsNew) onCreate(saved, newTransaction)
     else onUpdate(saved)
     setDraft(null)
-    onToast('Comprovante salvo.')
+    setLaunchAlso(false)
+    onToast(
+      newTransaction
+        ? 'Comprovante salvo e saída lançada no Fluxo.'
+        : saved.transactionId
+          ? 'Comprovante salvo e vinculado ao Fluxo.'
+          : 'Comprovante salvo.',
+    )
   }
 
   function linkedTransaction(receipt: Receipt): Transaction | undefined {
-    return transactions.find((item) => item.id === receipt.transactionId)
+    return expandedTransactions.find((item) => (
+      item.id === receipt.transactionId || (receipt.transactionId !== undefined && item.sourceId === receipt.transactionId)
+    ))
   }
 
   return (
@@ -208,6 +302,78 @@ export function Comprovantes({ receipts, transactions, onCreate, onUpdate, onDel
           {processing && <p role="status" className="text-[11px] font-bold text-[#153F78]">Lendo arquivos...</p>}
         </div>
       </article>
+
+      <article className="card mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#FFF0EA] text-[#B23F2E]">
+            <Paperclip size={17} />
+          </span>
+          <div>
+            <p className="text-sm font-bold text-slate-900">Radar de comprovantes</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
+              {pending.length === 0
+                ? `Todas as saídas de ${monthLabel(radarMonth)} estão com comprovante.`
+                : `${pending.length} ${pending.length === 1 ? 'saída' : 'saídas'} de ${monthLabel(radarMonth)} sem comprovante.`}
+            </p>
+          </div>
+        </div>
+        {pending.length > 0 && (
+          <>
+            <input
+              ref={pendingInput}
+              type="file"
+              accept="application/pdf,.pdf,image/*,.jpg,.jpeg,.png,.heic"
+              aria-label="Anexar arquivo de comprovante pendente"
+              className="hidden"
+              onChange={handlePendingFile}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPending((previous) => !previous)}
+              aria-pressed={showPending}
+              className="btn-soft min-h-10 w-full !px-4 !py-2 text-xs sm:w-auto"
+            >
+              {showPending ? 'Ocultar pendentes' : 'Ver pendentes'}
+            </button>
+          </>
+        )}
+      </article>
+
+      {showPending && pending.length > 0 && (
+        <article className="card mb-5">
+          <header className="flex items-center justify-between gap-2">
+            <h3 className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#153F78]">
+              Pendentes de comprovante · {monthLabel(radarMonth)}
+            </h3>
+            <span className="chip bg-[#FFF0EA] text-[#B23F2E]">{pending.length}</span>
+          </header>
+          <ul className="mt-2 divide-y divide-slate-100">
+            {pending.map((item) => (
+              <li key={item.id} className="flex items-center gap-2 py-3">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#FFF0EA] text-[#B23F2E]">
+                  <Paperclip size={14} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold text-slate-800">{item.description}</p>
+                  <p className="mt-0.5 truncate text-[11px] text-slate-400">
+                    {formatDate(item.date)} · {item.category}
+                    {item.recurrenceDay ? ' · Mensal' : ''}
+                  </p>
+                </div>
+                <span className="money shrink-0 text-xs font-extrabold text-[#B23F2E]">{formatBRL(item.amountCents)}</span>
+                <button
+                  type="button"
+                  onClick={() => startPendingAttach(item)}
+                  aria-label={`Anexar comprovante de ${item.description}`}
+                  className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-xl bg-navy-soft px-3 text-xs font-extrabold text-navy transition hover:bg-[#d7e6f8]"
+                >
+                  <Upload size={14} /> Anexar
+                </button>
+              </li>
+            ))}
+          </ul>
+        </article>
+      )}
 
       <article className="card mb-5 grid gap-3 sm:grid-cols-[1fr_180px_180px]">
         <div>
@@ -379,6 +545,60 @@ export function Comprovantes({ receipts, transactions, onCreate, onUpdate, onDel
                     {RECEIPT_CATEGORIES.map((value) => <option key={value} value={value}>{value}</option>)}
                   </select>
                 </div>
+                {draftIsNew && (
+                  <div className="rounded-2xl border border-[#153F78]/15 bg-[#E5EFFB]/60 p-3">
+                    <label className="flex cursor-pointer items-center gap-2 text-sm font-bold text-slate-800" htmlFor="comprovante-lancar-fluxo">
+                      <input
+                        id="comprovante-lancar-fluxo"
+                        type="checkbox"
+                        className="h-4 w-4 shrink-0 accent-[#153F78]"
+                        checked={launchAlso}
+                        onChange={(event) => {
+                          const checked = event.target.checked
+                          setLaunchAlso(checked)
+                          if (checked) {
+                            const match = findMatchingLaunch(expandedTransactions, form.date, form.amount)
+                            setForm((previous) => ({ ...previous, transactionId: match?.id ?? previous.transactionId }))
+                          }
+                        }}
+                      />
+                      Lançar também no Fluxo
+                    </label>
+                    <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                      Cria uma saída com a data, o valor e a categoria acima.
+                    </p>
+                    {launchAlso && matchingLaunch && (
+                      <div aria-live="polite" className="mt-2 rounded-xl bg-white p-3">
+                        <p className="text-[11px] font-bold text-[#B23F2E]">Já existe um lançamento parecido</p>
+                        <p className="mt-1 text-xs text-slate-600">
+                          {formatDate(matchingLaunch.date)} · {matchingLaunch.description} ·{' '}
+                          <span className="money font-extrabold">{formatBRL(matchingLaunch.amountCents)}</span>
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setForm((previous) => ({ ...previous, transactionId: matchingLaunch.id }))}
+                            className="min-h-9 rounded-xl bg-navy-soft px-3 text-xs font-extrabold text-navy transition hover:bg-[#d7e6f8]"
+                          >
+                            Vincular ao existente
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setForm((previous) => ({ ...previous, transactionId: '' }))}
+                            className="min-h-9 rounded-xl border border-[#E6EAF0] px-3 text-xs font-extrabold text-slate-500 transition hover:border-[#B23F2E] hover:text-[#B23F2E]"
+                          >
+                            Criar outro
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    {launchAlso && !matchingLaunch && !form.transactionId && (
+                      <p aria-live="polite" className="mt-2 text-[11px] font-semibold text-[#2F6B47]">
+                        Nenhum lançamento igual encontrado. Uma saída será criada.
+                      </p>
+                    )}
+                  </div>
+                )}
                 <div>
                   <label className="label" htmlFor="comprovante-observacao">Observação curta</label>
                   <textarea

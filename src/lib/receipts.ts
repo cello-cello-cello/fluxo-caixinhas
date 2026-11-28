@@ -1,8 +1,69 @@
-import type { ReceiptCategory } from '../types'
+import type { Receipt, ReceiptCategory, Transaction } from '../types'
+import { expandTransactions } from './calc'
 import { isoDate, isValidIsoDate, todayIso } from './dates'
 import { parseAmountToCents } from './money'
 
 export const RECEIPT_CATEGORIES: ReceiptCategory[] = ['Telefone', 'Energia', 'Internet', 'Cartão', 'Outros']
+
+export function isSupportedReceiptFile(file: File): boolean {
+  return file.type === 'application/pdf'
+    || file.type.startsWith('image/')
+    || /\.(pdf|jpe?g|png|heic)$/i.test(file.name)
+}
+
+export function receiptCategoryFromTransaction(category: string): ReceiptCategory {
+  return inferCategory(category)
+}
+
+export function buildReceiptForTransaction(
+  prepared: PreparedReceipt,
+  transaction: Transaction,
+  id: string,
+  createdAt = new Date().toISOString(),
+): Receipt {
+  return {
+    id,
+    ...prepared,
+    amountCents: transaction.amountCents,
+    date: transaction.date,
+    category: receiptCategoryFromTransaction(transaction.category),
+    note: transaction.description.trim().slice(0, 140),
+    transactionId: transaction.sourceId ?? transaction.id,
+    createdAt,
+  }
+}
+
+function transactionBaseId(transaction: Transaction): string {
+  return transaction.sourceId ?? transaction.id
+}
+
+export function linkedReceiptForTransaction(receipts: Receipt[], transaction: Transaction): Receipt | undefined {
+  const baseId = transactionBaseId(transaction)
+  return receipts.find((receipt) => receipt.transactionId === transaction.id || receipt.transactionId === baseId)
+}
+
+export function coversTransaction(receipts: Receipt[], transaction: Transaction): boolean {
+  if (linkedReceiptForTransaction(receipts, transaction)) return true
+  return receipts.some((receipt) => (
+    receipt.amountCents > 0
+    && receipt.date === transaction.date
+    && receipt.amountCents === transaction.amountCents
+  ))
+}
+
+export function pendingExpensesInMonth(
+  transactions: Transaction[],
+  receipts: Receipt[],
+  monthKey: string,
+): Transaction[] {
+  return expandTransactions(transactions)
+    .filter((transaction) => (
+      transaction.type === 'saida'
+      && transaction.date.startsWith(monthKey)
+      && !coversTransaction(receipts, transaction)
+    ))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.description.localeCompare(b.description))
+}
 
 export interface ReceiptFields {
   amountCents: number
