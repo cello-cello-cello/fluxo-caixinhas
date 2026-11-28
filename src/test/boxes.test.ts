@@ -7,7 +7,7 @@ import type { Box, MonthFlow, Transaction } from '../types'
 const box: Box = {
   id: 'viagem',
   name: 'Viagem',
-  color: '#4A6B53',
+  color: '#3E8A5C',
   balanceCents: 20_000,
   goalCents: 80_000,
   targetDate: '2026-04-10',

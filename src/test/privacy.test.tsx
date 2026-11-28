@@ -54,12 +54,24 @@ describe('Modo Privacidade', () => {
   it('mantém a máscara ao navegar pelas abas', () => {
     const state = createInitialState()
     state.initialBalanceCents = 12_345
+    state.receipts = [{
+      id: 'r1',
+      fileName: 'conta.png',
+      mimeType: 'image/png',
+      sizeBytes: 1024,
+      dataUrl: 'data:image/png;base64,aGVsbG8=',
+      amountCents: 8_790,
+      date: `${new Date().getFullYear()}-05-10`,
+      category: 'Telefone',
+      note: '',
+      createdAt: '2026-05-11T12:00:00.000Z',
+    }]
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
 
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Ocultar valores' }))
 
-    for (const tab of ['Fluxo', 'Caixinhas', 'Cartões', 'Gráficos', 'Dados']) {
+    for (const tab of ['Fluxo', 'Caixinhas', 'Cartões', 'Comprovantes', 'Gráficos', 'Dados']) {
       fireEvent.click(screen.getAllByRole('button', { name: tab })[0])
       expect(screen.getAllByText('R$ ••••').length).toBeGreaterThan(0)
     }
@@ -110,6 +122,30 @@ describe('Modo Privacidade', () => {
     })
     expect(screen.getByText('Backup restaurado com sucesso.')).toBeInTheDocument()
     expect(screen.queryByLabelText('Texto do backup')).not.toBeInTheDocument()
+  })
+
+  it('oculta o valor dos comprovantes', () => {
+    const state = createInitialState()
+    state.receipts = [{
+      id: 'r1',
+      fileName: 'conta.png',
+      mimeType: 'image/png',
+      sizeBytes: 1024,
+      dataUrl: 'data:image/png;base64,aGVsbG8=',
+      amountCents: 8_790,
+      date: `${new Date().getFullYear()}-05-10`,
+      category: 'Telefone',
+      note: '',
+      createdAt: '2026-05-11T12:00:00.000Z',
+    }]
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+    localStorage.setItem(PRIVACY_KEY, 'true')
+
+    render(<App />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Comprovantes' })[0])
+
+    expect(screen.getAllByText('R$ ••••').length).toBeGreaterThan(0)
+    expect(hasValue('87,90')).toBe(false)
   })
 
   it('mantém o valor do Respiro mascarado', () => {

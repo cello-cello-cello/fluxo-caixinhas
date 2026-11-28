@@ -121,7 +121,7 @@ export function SenhaPdfModal({ card, file, invoiceMonth, onClose, onUnlocked }:
           <p className="text-xs text-slate-400">Usada apenas nesta leitura, sem salvar no app.</p>
 
           {error && (
-            <p role="alert" className="rounded-2xl bg-[#FFF3EF] px-4 py-3 text-sm font-semibold text-[#A64B39]">{error}</p>
+            <p role="alert" className="rounded-2xl bg-[#FFF0EA] px-4 py-3 text-sm font-semibold text-[#B23F2E]">{error}</p>
           )}
         </form>
 

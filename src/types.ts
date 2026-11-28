@@ -77,6 +77,22 @@ export interface Box {
   yieldRate?: number
 }
 
+export type ReceiptCategory = 'Telefone' | 'Energia' | 'Internet' | 'Cartão' | 'Outros'
+
+export interface Receipt {
+  id: string
+  fileName: string
+  mimeType: string
+  sizeBytes: number
+  dataUrl: string
+  amountCents: number
+  date: string
+  category: ReceiptCategory
+  note: string
+  transactionId?: string
+  createdAt: string
+}
+
 export interface AppState {
   version: 1
   year: number
@@ -85,6 +101,7 @@ export interface AppState {
   cards: CreditCard[]
   cardInvoices: CardInvoice[]
   transactions: Transaction[]
+  receipts: Receipt[]
 }
 
 export interface DayFlow {

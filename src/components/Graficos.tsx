@@ -68,7 +68,7 @@ export function Graficos({ state, flow }: GraficosProps) {
             aria-pressed={period === option}
             onClick={() => setPeriod(option)}
             className={`min-h-9 rounded-xl px-3 py-1.5 text-[11px] font-bold transition ${
-              period === option ? 'bg-white text-[#1E3A5F] shadow-sm' : 'text-slate-500 hover:text-[#1E3A5F]'
+              period === option ? 'bg-white text-[#153F78] shadow-sm' : 'text-slate-500 hover:text-[#153F78]'
             }`}
           >
             {option === 'mes' ? 'Mês' : 'Anual'}
@@ -128,8 +128,8 @@ export function Graficos({ state, flow }: GraficosProps) {
       <article className="card mt-4 p-5 sm:p-6">
         <h3 className="text-[15px] font-bold text-slate-900">Entradas e saídas por mês</h3>
         <div className="mt-3 flex items-center gap-4 text-[11px] font-semibold text-slate-400">
-          <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#4A6B53]" /> entradas</span>
-          <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#C0604D]" /> saídas</span>
+          <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#3E8A5C]" /> entradas</span>
+          <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#CE5A42]" /> saídas</span>
         </div>
         <div className="mt-5 space-y-3">
           {flow.months.map((month) => (
@@ -137,24 +137,24 @@ export function Graficos({ state, flow }: GraficosProps) {
               <span className="text-[11px] font-bold uppercase text-slate-400">{MONTH_SHORT[month.month]}</span>
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2">
-                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#EEF2F6]">
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#E9F1F8]">
                     <div
-                      className="h-full rounded-full bg-[#4A6B53] transition-all duration-500"
+                      className="h-full rounded-full bg-[#3E8A5C] transition-all duration-500"
                       style={{ width: `${(month.incomeCents / maxMonthly) * 100}%` }}
                     />
                   </div>
-                  <span className="money w-20 text-right text-[10px] font-bold text-[#3A5743]">
+                  <span className="money w-20 text-right text-[10px] font-bold text-[#2F6B47]">
                     {formatMoney(month.incomeCents)}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#EEF2F6]">
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#E9F1F8]">
                     <div
-                      className="h-full rounded-full bg-[#C0604D] transition-all duration-500"
+                      className="h-full rounded-full bg-[#CE5A42] transition-all duration-500"
                       style={{ width: `${(month.expenseCents / maxMonthly) * 100}%` }}
                     />
                   </div>
-                  <span className="money w-20 text-right text-[10px] font-bold text-[#A64B39]">
+                  <span className="money w-20 text-right text-[10px] font-bold text-[#B23F2E]">
                     {formatMoney(month.expenseCents)}
                   </span>
                 </div>

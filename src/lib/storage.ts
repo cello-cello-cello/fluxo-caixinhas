@@ -2,7 +2,7 @@ import { carryIn, expandTransactions } from './calc'
 import { BOX_COLORS } from './constants'
 import { isoDate, isValidIsoDate, todayIso } from './dates'
 import { classifyInvoiceItem } from './invoices'
-import type { AppState, Box, CardInvoice, CardInvoiceItem, CreditCard, InvoiceItemKind, Transaction, TransactionType } from '../types'
+import type { AppState, Box, CardInvoice, CardInvoiceItem, CreditCard, InvoiceItemKind, Receipt, ReceiptCategory, Transaction, TransactionType } from '../types'
 
 const STORAGE_KEY = 'fluxo-caixinhas:v1'
 const BACKUP_KEY = 'fluxo-caixinhas:backup'
@@ -13,6 +13,7 @@ export interface BackupInfo {
 }
 const VALID_TYPES: TransactionType[] = ['entrada', 'saida', 'guardar', 'resgatar']
 const VALID_INVOICE_KINDS: InvoiceItemKind[] = ['vista', 'parcela', 'credito', 'encargo']
+const VALID_RECEIPT_CATEGORIES: ReceiptCategory[] = ['Telefone', 'Energia', 'Internet', 'Cartão', 'Outros']
 
 export function createId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
@@ -20,7 +21,7 @@ export function createId(): string {
 }
 
 export function createInitialState(year = new Date().getFullYear()): AppState {
-  return { version: 1, year, initialBalanceCents: 0, boxes: [], cards: [], cardInvoices: [], transactions: [] }
+  return { version: 1, year, initialBalanceCents: 0, boxes: [], cards: [], cardInvoices: [], transactions: [], receipts: [] }
 }
 
 export function createDemoState(year = new Date().getFullYear()): AppState {
@@ -35,7 +36,7 @@ export function createDemoState(year = new Date().getFullYear()): AppState {
       {
         id: 'demo-viagem',
         name: 'Viagem 2027',
-        color: '#4A6B53',
+        color: '#3E8A5C',
         balanceCents: 1_250_000,
         goalCents: 3_000_000,
         targetMonth: `${year + 1}-11`,
@@ -46,7 +47,7 @@ export function createDemoState(year = new Date().getFullYear()): AppState {
       {
         id: 'demo-reserva',
         name: 'Reserva de emergência',
-        color: '#1E3A5F',
+        color: '#153F78',
         balanceCents: 860_000,
         goalCents: 2_000_000,
         targetMonth: `${year + 1}-05`,
@@ -56,7 +57,7 @@ export function createDemoState(year = new Date().getFullYear()): AppState {
       {
         id: 'demo-presentes',
         name: 'Presentes',
-        color: '#C0604D',
+        color: '#CE5A42',
         balanceCents: 180_000,
         goalCents: 600_000,
         targetMonth: `${year}-12`,
@@ -156,6 +157,7 @@ export function createDemoState(year = new Date().getFullYear()): AppState {
         boxId: 'demo-presentes',
       },
     ],
+    receipts: [],
   }
 }
 
@@ -168,7 +170,7 @@ function toInteger(value: unknown, fallback = 0): number {
   return Number.isFinite(parsed) ? Math.round(parsed) : fallback
 }
 
-function toColor(value: unknown, fallback = '#4A6B53'): string {
+function toColor(value: unknown, fallback = '#3E8A5C'): string {
   return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback
 }
 
@@ -388,6 +390,43 @@ function sanitizeTransaction(value: unknown, boxIds: Set<string>, cardIds: Set<s
   }
 }
 
+function sanitizeReceipt(value: unknown, transactionIds: Set<string>): Receipt | null {
+  if (!isRecord(value)) return null
+  if (typeof value.dataUrl !== 'string' || !/^data:(image\/|application\/pdf)/.test(value.dataUrl)) return null
+
+  const dataUrl = value.dataUrl
+  const mimeType = typeof value.mimeType === 'string'
+    && (/^image\//.test(value.mimeType) || value.mimeType === 'application/pdf')
+    ? value.mimeType
+    : dataUrl.startsWith('data:application/pdf')
+      ? 'application/pdf'
+      : 'image/jpeg'
+  const category = VALID_RECEIPT_CATEGORIES.includes(value.category as ReceiptCategory)
+    ? value.category as ReceiptCategory
+    : 'Outros'
+  const date = isValidIsoDate(value.date) ? value.date : todayIso()
+  const createdAt = typeof value.createdAt === 'string' && !Number.isNaN(Date.parse(value.createdAt))
+    ? value.createdAt
+    : new Date().toISOString()
+  const transactionId = typeof value.transactionId === 'string' && transactionIds.has(value.transactionId)
+    ? value.transactionId
+    : undefined
+
+  return {
+    id: typeof value.id === 'string' && value.id.trim() ? value.id : createId(),
+    fileName: typeof value.fileName === 'string' && value.fileName.trim() ? value.fileName : 'comprovante',
+    mimeType,
+    sizeBytes: Math.max(0, toInteger(value.sizeBytes)),
+    dataUrl,
+    amountCents: Math.max(0, toInteger(value.amountCents)),
+    date,
+    category,
+    note: typeof value.note === 'string' ? value.note.slice(0, 200) : '',
+    transactionId,
+    createdAt,
+  }
+}
+
 export function sanitizeState(value: unknown): AppState | null {
   if (!isRecord(value) || value.version !== 1) return null
 
@@ -413,6 +452,14 @@ export function sanitizeState(value: unknown): AppState | null {
 
   if (cardInvoices.length === 0) cardInvoices = migrateCardInvoices(transactions, cardIds)
 
+  const cleanTransactions = transactions.filter((item) => !(item.cardId && item.installmentGroupId))
+  const transactionIds = new Set(cleanTransactions.map((item) => item.id))
+  const receipts = Array.isArray(value.receipts)
+    ? value.receipts
+        .map((item) => sanitizeReceipt(item, transactionIds))
+        .filter((item): item is Receipt => item !== null)
+    : []
+
   return {
     version: 1,
     year: Math.min(2200, Math.max(1900, year)),
@@ -420,7 +467,8 @@ export function sanitizeState(value: unknown): AppState | null {
     boxes,
     cards,
     cardInvoices,
-    transactions: transactions.filter((item) => !(item.cardId && item.installmentGroupId)),
+    transactions: cleanTransactions,
+    receipts,
   }
 }
 
@@ -467,6 +515,21 @@ export function saveState(state: AppState): void {
   } catch {
     return
   }
+}
+
+export function getLocalStorageUsageBytes(): number {
+  if (typeof localStorage === 'undefined') return 0
+  let total = 0
+  try {
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index)
+      if (!key) continue
+      total += key.length + (localStorage.getItem(key)?.length ?? 0)
+    }
+  } catch {
+    return 0
+  }
+  return total
 }
 
 export function parseJsonImport(text: string): AppState | null {

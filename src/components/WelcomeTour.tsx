@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-export type TourTab = 'fluxo' | 'caixinhas' | 'cartoes' | 'graficos' | 'dados'
+export type TourTab = 'fluxo' | 'caixinhas' | 'cartoes' | 'comprovantes' | 'graficos' | 'dados'
 
 export interface TourStep {
   title: string
@@ -33,6 +33,12 @@ export const TOUR_STEPS: TourStep[] = [
     description: 'Controle limite, parcelas futuras e importe faturas de forma organizada.',
     tab: 'cartoes',
     targets: ['[data-tour="cards"]'],
+  },
+  {
+    title: 'Comprovantes',
+    description: 'Envie PDFs ou fotos/prints de contas, como telefone. O Fluxo cataloga valor, tipo e data para você encontrar tudo depois.',
+    tab: 'comprovantes',
+    targets: ['[data-tour="receipts"]'],
   },
   {
     title: 'Gráficos e Privacidade',
@@ -145,7 +151,7 @@ export function WelcomeTour({ step, onStepChange, onFinish }: WelcomeTourProps) 
       {highlights.map((rect, index) => (
         <div
           key={index}
-          className="pointer-events-none fixed z-[71] rounded-[18px] ring-2 ring-[#7FA882] ring-offset-2 ring-offset-white/70 transition-all duration-300"
+          className="pointer-events-none fixed z-[71] rounded-[18px] ring-2 ring-[#63B982] ring-offset-2 ring-offset-white/70 transition-all duration-300"
           style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
         />
       ))}
@@ -156,8 +162,8 @@ export function WelcomeTour({ step, onStepChange, onFinish }: WelcomeTourProps) 
         aria-label="Tour de boas-vindas"
         className="fixed inset-x-3 bottom-3 z-[80] mx-auto w-auto max-w-lg rounded-[24px] border border-[#E6EAF0] bg-white p-5 shadow-lift sm:inset-x-auto sm:bottom-6 sm:left-1/2 sm:w-[min(92vw,520px)] sm:-translate-x-1/2"
       >
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#4A6B53]">{step + 1} de {TOUR_STEPS.length}</p>
-        <h2 className="mt-2 text-xl font-extrabold tracking-tight text-[#1B365D]">{current.title}</h2>
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#3E8A5C]">{step + 1} de {TOUR_STEPS.length}</p>
+        <h2 className="mt-2 text-xl font-extrabold tracking-tight text-[#153F78]">{current.title}</h2>
         <p className="mt-2 text-sm leading-relaxed text-slate-500">{current.description}</p>
 
         <div className="mt-5 flex items-center justify-between gap-2">

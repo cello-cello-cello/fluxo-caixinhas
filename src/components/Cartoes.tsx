@@ -61,7 +61,7 @@ export function Cartoes({ state, onAdd, onEdit, onDelete, onImportPdf, onManual 
         </div>
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Comprometido</p>
-          <p className="money mt-1 text-xl font-extrabold text-[#1E3A5F]">{formatMoney(totals.committed)}</p>
+          <p className="money mt-1 text-xl font-extrabold text-[#153F78]">{formatMoney(totals.committed)}</p>
         </div>
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Limite disponível</p>
@@ -127,7 +127,7 @@ export function Cartoes({ state, onAdd, onEdit, onDelete, onImportPdf, onManual 
                     <span>Uso do limite</span>
                     <span className="money text-[11px] text-navy">{used}%</span>
                   </div>
-                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#EEF2F6]">
+                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#E9F1F8]">
                     <div
                       className={`h-full rounded-full ${commitment.exceeded ? 'bg-rose-600' : 'bg-navy'}`}
                       style={{ width: `${used}%` }}

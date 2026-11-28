@@ -75,7 +75,7 @@ describe('fluxo de caixa encadeado', () => {
     const state = createInitialState(2026)
     state.initialBalanceCents = 100_000
     state.boxes = [
-      { id: 'viagem', name: 'Viagem', color: '#4A6B53', balanceCents: 50_000, goalCents: 200_000 },
+      { id: 'viagem', name: 'Viagem', color: '#3E8A5C', balanceCents: 50_000, goalCents: 200_000 },
     ]
     state.transactions = [
       transaction({ date: '2026-02-05', type: 'guardar', amountCents: 20_000, boxId: 'viagem' }),
@@ -141,7 +141,7 @@ describe('fluxo de caixa encadeado', () => {
   it('propaga saldo livre e caixinhas para janeiro do ano seguinte', () => {
     const state = createInitialState(2027)
     state.initialBalanceCents = 100_000
-    state.boxes = [{ id: 'b1', name: 'Viagem', color: '#4A6B53', balanceCents: 5_000, goalCents: 50_000 }]
+    state.boxes = [{ id: 'b1', name: 'Viagem', color: '#3E8A5C', balanceCents: 5_000, goalCents: 50_000 }]
     state.transactions = [
       transaction({ id: 'g1', date: '2026-06-01', type: 'guardar', amountCents: 20_000, boxId: 'b1' }),
       transaction({ id: 'r1', date: '2026-07-01', type: 'resgatar', amountCents: 3_000, boxId: 'b1' }),
@@ -159,7 +159,7 @@ describe('fluxo de caixa encadeado', () => {
   it('calcula a posição no fechamento do mês com saldo vindo do ano anterior', () => {
     const state = createInitialState(2027)
     state.initialBalanceCents = 100_000
-    state.boxes = [{ id: 'b1', name: 'Viagem', color: '#4A6B53', balanceCents: 0, goalCents: 50_000 }]
+    state.boxes = [{ id: 'b1', name: 'Viagem', color: '#3E8A5C', balanceCents: 0, goalCents: 50_000 }]
     state.transactions = [
       transaction({ id: 'fechamento', date: '2026-12-31', type: 'saida', amountCents: 1_000 }),
       transaction({ id: 'salario', date: '2027-01-10', type: 'entrada', amountCents: 500 }),

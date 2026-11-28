@@ -15,7 +15,7 @@ export function SummaryCards({ flow, position }: SummaryCardsProps) {
       value: flow.closingBalanceCents,
       detail: `Aberto com ${formatMoney(flow.openingBalanceCents)}`,
       icon: Wallet,
-      tone: flow.closingBalanceCents < 0 ? 'text-[#C0604D]' : 'text-slate-900',
+      tone: flow.closingBalanceCents < 0 ? 'text-[#CE5A42]' : 'text-slate-900',
       background: 'bg-slate-50',
     },
     {
@@ -39,7 +39,7 @@ export function SummaryCards({ flow, position }: SummaryCardsProps) {
       value: position.netWorthCents,
       detail: `${formatMoney(position.freeBalanceCents)} livres`,
       icon: Layers3,
-      tone: position.netWorthCents < 0 ? 'text-[#C0604D]' : 'text-slate-900',
+      tone: position.netWorthCents < 0 ? 'text-[#CE5A42]' : 'text-slate-900',
       background: 'bg-slate-50',
     },
   ]

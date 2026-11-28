@@ -46,7 +46,7 @@ export function Caixinhas({ state, position, monthFlow, onAdd, onEdit, onDelete,
         </div>
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Em caixinhas</p>
-          <p className="money mt-1 text-xl font-extrabold text-[#1E3A5F]">{formatMoney(position.totalBoxCents)}</p>
+          <p className="money mt-1 text-xl font-extrabold text-[#153F78]">{formatMoney(position.totalBoxCents)}</p>
         </div>
         <div className="col-span-2 sm:col-span-1">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Parcela reservada</p>
@@ -171,7 +171,7 @@ export function Caixinhas({ state, position, monthFlow, onAdd, onEdit, onDelete,
                           <button
                             type="button"
                             onClick={() => onUseBestDay(box, suggestion.recommendedDay as number, contributionCents)}
-                            className="rounded-lg bg-white px-2 py-1 font-bold text-navy ring-1 ring-slate-200 transition hover:bg-[#E9EFF5]"
+                            className="rounded-lg bg-white px-2 py-1 font-bold text-navy ring-1 ring-slate-200 transition hover:bg-[#E5EFFB]"
                           >
                             Usar dia {suggestion.recommendedDay}
                           </button>

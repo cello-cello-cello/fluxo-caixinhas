@@ -18,8 +18,8 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        background_color: '#F8FAFC',
-        theme_color: '#1E3A5F',
+        background_color: '#F5F9FE',
+        theme_color: '#153F78',
         orientation: 'portrait-primary',
         icons: [
           { src: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png', purpose: 'any' },

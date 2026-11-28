@@ -3,6 +3,8 @@ import type { FormEvent } from 'react'
 import { ClipboardPaste, Copy, Database, Download, FileJson, FileSpreadsheet, RotateCcw, Sparkles, Upload } from 'lucide-react'
 import { centsToInput, parseAmountToCents } from '../lib/money'
 import { usePrivacy } from '../lib/privacy'
+import { formatFileSize } from '../lib/receipts'
+import { getLocalStorageUsageBytes } from '../lib/storage'
 import type { BackupInfo } from '../lib/storage'
 import type { AppState } from '../types'
 
@@ -141,7 +143,7 @@ export function Dados({
       <div className="grid gap-4 lg:grid-cols-2">
         <article className="card flex h-full flex-col p-5 sm:p-6">
           <div className="mb-4 flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#E9EFF5] text-[#1E3A5F]">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#E5EFFB] text-[#153F78]">
               <Database size={17} />
             </span>
             <h3 className="text-[15px] font-bold text-slate-900">Configurações do ano</h3>
@@ -171,23 +173,23 @@ export function Dados({
 
         <article data-tour="backup" className="card flex h-full flex-col p-5 sm:p-6">
           <div className="mb-4 flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#EEF4F0] text-[#3A5743]">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#E3F5E9] text-[#2F6B47]">
               <Download size={17} />
             </span>
             <h3 className="text-[15px] font-bold text-slate-900">Exportar</h3>
           </div>
           <div className="space-y-2">
-            <button type="button" className="btn-soft w-full justify-start hover:border-[#1E3A5F]" onClick={onExportJson}>
-              <FileJson size={16} className="text-[#1E3A5F]" /> Exportar JSON
+            <button type="button" className="btn-soft w-full justify-start hover:border-[#153F78]" onClick={onExportJson}>
+              <FileJson size={16} className="text-[#153F78]" /> Exportar JSON
             </button>
-            <button type="button" className="btn-soft w-full justify-start hover:border-[#3A5743]" onClick={handleCopy}>
-              <Copy size={16} className="text-[#3A5743]" /> Copiar backup
+            <button type="button" className="btn-soft w-full justify-start hover:border-[#2F6B47]" onClick={handleCopy}>
+              <Copy size={16} className="text-[#2F6B47]" /> Copiar backup
             </button>
-            <button type="button" className="btn-soft w-full justify-start hover:border-[#3A5743]" onClick={onExportTransactionsCsv}>
-              <FileSpreadsheet size={16} className="text-[#3A5743]" /> CSV do ano
+            <button type="button" className="btn-soft w-full justify-start hover:border-[#2F6B47]" onClick={onExportTransactionsCsv}>
+              <FileSpreadsheet size={16} className="text-[#2F6B47]" /> CSV do ano
             </button>
-            <button type="button" className="btn-soft w-full justify-start hover:border-[#1E3A5F]" onClick={onExportBoxesCsv}>
-              <FileSpreadsheet size={16} className="text-[#1E3A5F]" /> CSV de caixinhas
+            <button type="button" className="btn-soft w-full justify-start hover:border-[#153F78]" onClick={onExportBoxesCsv}>
+              <FileSpreadsheet size={16} className="text-[#153F78]" /> CSV de caixinhas
             </button>
           </div>
           {copyStatus !== 'idle' && (
@@ -196,12 +198,13 @@ export function Dados({
             </p>
           )}
           <p className="mt-4 text-[11px] text-slate-400">{backupLabel()}</p>
+          <p className="mt-1 text-[11px] text-slate-400">Espaço local usado: {formatFileSize(getLocalStorageUsageBytes())}</p>
           <p className="mt-2 text-xs text-slate-400">CSV em pt-BR para planilhas.</p>
         </article>
 
         <article className="card flex h-full flex-col p-5 sm:p-6">
           <div className="mb-4 flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#E9EFF5] text-[#1E3A5F]">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#E5EFFB] text-[#153F78]">
               <Upload size={17} />
             </span>
             <h3 className="text-[15px] font-bold text-slate-900">Importar</h3>
@@ -229,14 +232,14 @@ export function Dados({
             }}
           />
           <div className="space-y-2">
-            <button type="button" className="btn-soft w-full justify-start hover:border-[#1E3A5F]" onClick={() => jsonInput.current?.click()}>
-              <FileJson size={16} className="text-[#1E3A5F]" /> Importar JSON
+            <button type="button" className="btn-soft w-full justify-start hover:border-[#153F78]" onClick={() => jsonInput.current?.click()}>
+              <FileJson size={16} className="text-[#153F78]" /> Importar JSON
             </button>
-            <button type="button" className="btn-soft w-full justify-start hover:border-[#3A5743]" onClick={() => setPasteOpen((open) => !open)} aria-expanded={pasteOpen}>
-              <ClipboardPaste size={16} className="text-[#3A5743]" /> Colar backup
+            <button type="button" className="btn-soft w-full justify-start hover:border-[#2F6B47]" onClick={() => setPasteOpen((open) => !open)} aria-expanded={pasteOpen}>
+              <ClipboardPaste size={16} className="text-[#2F6B47]" /> Colar backup
             </button>
-            <button type="button" className="btn-soft w-full justify-start hover:border-[#3A5743]" onClick={() => csvInput.current?.click()}>
-              <FileSpreadsheet size={16} className="text-[#3A5743]" /> Importar CSV
+            <button type="button" className="btn-soft w-full justify-start hover:border-[#2F6B47]" onClick={() => csvInput.current?.click()}>
+              <FileSpreadsheet size={16} className="text-[#2F6B47]" /> Importar CSV
             </button>
           </div>
           {pasteOpen && (
@@ -268,7 +271,7 @@ export function Dados({
 
         <article className="card flex h-full flex-col p-5 sm:p-6">
           <div className="mb-4 flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#FFF3EF] text-[#A64B39]">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#FFF0EA] text-[#B23F2E]">
               <RotateCcw size={17} />
             </span>
             <h3 className="text-[15px] font-bold text-slate-900">Recomeçar</h3>
@@ -286,8 +289,8 @@ export function Dados({
             }}
             className={`mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 px-4 py-3 text-sm font-extrabold transition sm:w-auto ${
               confirmReset
-                ? 'border-[#C0604D] bg-[#C0604D] text-white shadow-md ring-2 ring-[#C0604D] ring-offset-2'
-                : 'border-[#E6EAF0] text-slate-600 hover:border-[#C0604D] hover:text-[#A64B39]'
+                ? 'border-[#CE5A42] bg-[#CE5A42] text-white shadow-md ring-2 ring-[#CE5A42] ring-offset-2'
+                : 'border-[#E6EAF0] text-slate-600 hover:border-[#CE5A42] hover:text-[#B23F2E]'
             }`}
           >
             <RotateCcw size={16} /> {confirmReset ? 'Confirmar limpeza' : 'Limpar todos os dados'}

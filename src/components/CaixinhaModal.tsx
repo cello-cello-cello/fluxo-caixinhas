@@ -169,7 +169,7 @@ export function CaixinhaModal({ box, onClose, onSave, onDelete }: CaixinhaModalP
             <label className="flex cursor-pointer items-center gap-2 text-sm font-bold text-slate-700">
               <input
                 type="checkbox"
-                className="h-4 w-4 accent-[#1E3A5F]"
+                className="h-4 w-4 accent-[#153F78]"
                 checked={hasTarget}
                 onChange={(event) => setHasTarget(event.target.checked)}
               />

@@ -201,7 +201,7 @@ export function FaturaImportModal({ card, invoiceMonth, items, rawText, invoiceT
             <label className="flex cursor-pointer items-start gap-2 text-sm font-bold text-slate-800">
               <input
                 type="checkbox"
-                className="mt-1 h-4 w-4 accent-[#1E3A5F]"
+                className="mt-1 h-4 w-4 accent-[#153F78]"
                 checked={onlyFrom}
                 onChange={(event) => setOnlyFrom(event.target.checked)}
               />
@@ -286,7 +286,7 @@ export function FaturaImportModal({ card, invoiceMonth, items, rawText, invoiceT
               <label className="mb-2 flex items-center gap-2 text-[11px] font-bold text-slate-600">
                 <input
                   type="checkbox"
-                  className="h-4 w-4 accent-[#1E3A5F]"
+                  className="h-4 w-4 accent-[#153F78]"
                   checked={row.included}
                   onChange={(event) => updateRow(row.id, { included: event.target.checked })}
                   aria-label={`Incluir ${row.description || `lançamento ${index + 1}`}`}

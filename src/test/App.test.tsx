@@ -175,7 +175,7 @@ describe('aplicação', () => {
     render(<App />)
 
     const firstDay = screen.getByRole('button', { name: /^1 de .*: saldo/ })
-    expect(firstDay).toHaveClass('bg-[#FFF3EF]')
+    expect(firstDay).toHaveClass('bg-[#FFF0EA]')
     expect(firstDay).toHaveClass('ring-1')
   })
 
@@ -465,7 +465,7 @@ describe('aplicação', () => {
   it('filtra livre x caixinhas por mês e por ano com saldo vindo do ano anterior', () => {
     const state = createInitialState(2026)
     state.initialBalanceCents = 100_000
-    state.boxes = [{ id: 'b1', name: 'Viagem', color: '#4A6B53', balanceCents: 0, goalCents: 10_000 }]
+    state.boxes = [{ id: 'b1', name: 'Viagem', color: '#3E8A5C', balanceCents: 0, goalCents: 10_000 }]
     state.transactions = [
       { id: 'anterior', date: '2025-12-31', description: 'Saldo anterior', category: 'Outros', type: 'entrada', amountCents: 20_000 },
       { id: 'salario', date: '2026-01-10', description: 'Salário', category: 'Salário', type: 'entrada', amountCents: 10_000 },
@@ -536,7 +536,7 @@ describe('aplicação', () => {
     const state = createInitialState(year)
     state.initialBalanceCents = 100_000
     state.boxes = [
-      { id: 'b1', name: 'Viagem', color: '#4A6B53', balanceCents: 20_000, goalCents: 80_000, targetDate: isoDate(year + 1, 5, 1) },
+      { id: 'b1', name: 'Viagem', color: '#3E8A5C', balanceCents: 20_000, goalCents: 80_000, targetDate: isoDate(year + 1, 5, 1) },
     ]
     state.transactions = [
       { id: 'salario', date: isoDate(year, month, 10), description: 'Salário', category: 'Salário', type: 'entrada', amountCents: 500_000 },
@@ -612,7 +612,7 @@ describe('aplicação', () => {
   it('oferece modo demonstração e volta aos dados reais', () => {
     const year = new Date().getFullYear()
     const state = createInitialState(year)
-    state.boxes = [{ id: 'real', name: 'Minha reserva real', color: '#4A6B53', balanceCents: 1_000, goalCents: 2_000 }]
+    state.boxes = [{ id: 'real', name: 'Minha reserva real', color: '#3E8A5C', balanceCents: 1_000, goalCents: 2_000 }]
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
 
     render(<App />)
@@ -1038,5 +1038,36 @@ describe('aplicação', () => {
     fireEvent.change(input, { target: { files: [new File(['pdf'], 'fatura.pdf', { type: 'application/pdf' })] } })
     const newPasswordDialog = await screen.findByRole('dialog')
     expect(within(newPasswordDialog).getByLabelText('Senha do PDF')).toHaveValue('')
+  })
+
+  it('confere e salva um comprovante na aba Comprovantes', async () => {
+    const year = new Date().getFullYear()
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(createInitialState(year)))
+
+    render(<App />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Comprovantes' })[0])
+    expect(screen.getByText('Enviar comprovante')).toBeInTheDocument()
+
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    const file = new File(['conta'], 'telefone-10-05-26-R$87,90.png', { type: 'image/png' })
+    fireEvent.change(input, { target: { files: [file] } })
+
+    const dialog = await screen.findByRole('dialog', { name: 'Editar comprovante' })
+    expect(within(dialog).getByLabelText('Valor (R$)')).toHaveValue('87,90')
+    expect(within(dialog).getByLabelText('Tipo/Categoria')).toHaveValue('Telefone')
+
+    fireEvent.change(within(dialog).getByLabelText('Observação curta'), { target: { value: 'Conta de maio' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar comprovante' }))
+
+    await waitFor(() => expect(screen.getByText('Conta de maio')).toBeInTheDocument())
+    expect(screen.getByText(file.name)).toBeInTheDocument()
+
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
+    expect(stored.receipts).toHaveLength(1)
+    expect(stored.receipts[0].amountCents).toBe(8_790)
+    expect(stored.receipts[0].category).toBe('Telefone')
+
+    fireEvent.change(screen.getByLabelText('Buscar'), { target: { value: 'inexistente' } })
+    expect(screen.queryByText(file.name)).not.toBeInTheDocument()
   })
 })

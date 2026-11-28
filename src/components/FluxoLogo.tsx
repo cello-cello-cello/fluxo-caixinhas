@@ -18,8 +18,8 @@ export function FluxoLogo({ size = 40, className = '' }: FluxoLogoProps) {
     >
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#1B365D" />
-          <stop offset="100%" stopColor="#11223B" />
+          <stop offset="0%" stopColor="#153F78" />
+          <stop offset="100%" stopColor="#0B2447" />
         </linearGradient>
       </defs>
       <rect width="40" height="40" rx="12" fill={`url(#${gradientId})`} />
@@ -28,7 +28,7 @@ export function FluxoLogo({ size = 40, className = '' }: FluxoLogoProps) {
         d="M6 24c4-4 8-4 12 0s8 4 12 0c2-2 3.8-3.2 5.5-3.5"
         pathLength={1}
         fill="none"
-        stroke="#7FA882"
+        stroke="#63B982"
         strokeWidth="2.2"
         strokeLinecap="round"
         strokeLinejoin="round"

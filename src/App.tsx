@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { BarChart3, CalendarRange, ChevronLeft, ChevronRight, CreditCard as CreditCardIcon, Database, Eye, EyeOff, PiggyBank } from 'lucide-react'
+import { BarChart3, CalendarRange, ChevronLeft, ChevronRight, CreditCard as CreditCardIcon, Database, Eye, EyeOff, FileText, PiggyBank } from 'lucide-react'
 import { Caixinhas } from './components/Caixinhas'
 import { CaixinhaModal } from './components/CaixinhaModal'
 import { CartaoModal } from './components/CartaoModal'
 import { Cartoes } from './components/Cartoes'
+import { Comprovantes } from './components/Comprovantes'
 import { Dados } from './components/Dados'
 import { FaturaImportModal } from './components/FaturaImportModal'
 import { FluxoLogo } from './components/FluxoLogo'
@@ -39,9 +40,9 @@ import {
   saveState,
 } from './lib/storage'
 import type { BackupInfo } from './lib/storage'
-import type { AppState, Box, CardInvoice, CreditCard, RecurrenceChange, Transaction, TransactionType } from './types'
+import type { AppState, Box, CardInvoice, CreditCard, Receipt, RecurrenceChange, Transaction, TransactionType } from './types'
 
-type Tab = 'fluxo' | 'caixinhas' | 'cartoes' | 'graficos' | 'dados'
+type Tab = 'fluxo' | 'caixinhas' | 'cartoes' | 'comprovantes' | 'graficos' | 'dados'
 
 interface LaunchDraft {
   date: string
@@ -69,6 +70,7 @@ const TABS: { id: Tab; label: string; icon: typeof CalendarRange }[] = [
   { id: 'fluxo', label: 'Fluxo', icon: CalendarRange },
   { id: 'caixinhas', label: 'Caixinhas', icon: PiggyBank },
   { id: 'cartoes', label: 'Cartões', icon: CreditCardIcon },
+  { id: 'comprovantes', label: 'Comprovantes', icon: FileText },
   { id: 'graficos', label: 'Gráficos', icon: BarChart3 },
   { id: 'dados', label: 'Dados', icon: Database },
 ]
@@ -266,6 +268,9 @@ export default function App() {
       transactions: change
         ? applyRecurrenceChange(previous.transactions, change)
         : previous.transactions.filter((item) => item.id !== id),
+      receipts: previous.receipts.map((receipt) => (
+        receipt.transactionId === id ? { ...receipt, transactionId: undefined } : receipt
+      )),
     }))
     if (closeAfter) setDraft(null)
     setToast(
@@ -498,6 +503,22 @@ export default function App() {
     setToast(`${parsed.transactions.length} lançamento(s) importado(s)${parsed.skipped ? ` · ${parsed.skipped} ignorado(s)` : ''}.`)
   }
 
+  function createReceipt(receipt: Receipt) {
+    setState((previous) => ({ ...previous, receipts: [receipt, ...previous.receipts] }))
+  }
+
+  function updateReceipt(receipt: Receipt) {
+    setState((previous) => ({
+      ...previous,
+      receipts: previous.receipts.map((item) => item.id === receipt.id ? receipt : item),
+    }))
+  }
+
+  function deleteReceipt(id: string) {
+    setState((previous) => ({ ...previous, receipts: previous.receipts.filter((item) => item.id !== id) }))
+    setToast('Comprovante excluído.')
+  }
+
   function reset() {
     setState(createInitialState())
     setDemoBackup(null)
@@ -635,6 +656,17 @@ export default function App() {
           />
         )}
 
+        {tab === 'comprovantes' && (
+          <Comprovantes
+            receipts={state.receipts}
+            transactions={state.transactions}
+            onCreate={createReceipt}
+            onUpdate={updateReceipt}
+            onDelete={deleteReceipt}
+            onToast={setToast}
+          />
+        )}
+
         {tab === 'graficos' && <Graficos state={state} flow={flow} />}
 
         {tab === 'dados' && (
@@ -662,7 +694,7 @@ export default function App() {
       </main>
 
       <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-[#E6EAF0] bg-white/95 backdrop-blur-xl sm:hidden" aria-label="Navegação principal">
-        <div className="mx-auto grid max-w-md grid-cols-5">
+        <div className="mx-auto grid max-w-md grid-cols-6">
           {TABS.map((item) => {
             const Icon = item.icon
             return (
@@ -745,7 +777,7 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-28 left-1/2 z-[60] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-[16px] bg-[#0F2942] px-4 py-3 text-center text-xs font-semibold text-white shadow-lift sm:bottom-6"
+          className="fixed bottom-28 left-1/2 z-[60] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-[16px] bg-[#0B2447] px-4 py-3 text-center text-xs font-semibold text-white shadow-lift sm:bottom-6"
         >
           {toast}
         </div>

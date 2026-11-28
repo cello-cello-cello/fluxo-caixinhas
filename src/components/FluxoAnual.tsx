@@ -22,24 +22,24 @@ interface FluxoAnualProps {
 type MiniTone = 'moss' | 'navy' | 'coral' | 'auto'
 
 const TONE_CLASS: Record<MiniTone, string> = {
-  moss: 'text-[#4A6B53]',
-  navy: 'text-[#1E3A5F]',
-  coral: 'text-[#C0604D]',
+  moss: 'text-[#3E8A5C]',
+  navy: 'text-[#153F78]',
+  coral: 'text-[#CE5A42]',
   auto: '',
 }
 
 const RESPIRO_STATUS = {
-  positive: { label: 'Tranquilo', dot: 'bg-[#4A6B53]', text: 'text-[#4A6B53]' },
-  zero: { label: 'Atenção', dot: 'bg-[#C9924A]', text: 'text-[#B47B32]' },
-  negative: { label: 'Negativo', dot: 'bg-[#C0604D]', text: 'text-[#C0604D]' },
+  positive: { label: 'Tranquilo', dot: 'bg-[#3E8A5C]', text: 'text-[#3E8A5C]' },
+  zero: { label: 'Atenção', dot: 'bg-[#D89B32]', text: 'text-[#C98720]' },
+  negative: { label: 'Negativo', dot: 'bg-[#CE5A42]', text: 'text-[#CE5A42]' },
 } as const
 
 function balanceTone(value: number): string {
-  return value < 0 ? 'text-[#C0604D]' : 'text-[#4A6B53]'
+  return value < 0 ? 'text-[#CE5A42]' : 'text-[#3E8A5C]'
 }
 
 function negativeDaySurface(value: number): string {
-  return value < 0 ? 'bg-[#FFF3EF] ring-1 ring-[#C0604D]/30' : ''
+  return value < 0 ? 'bg-[#FFF0EA] ring-1 ring-[#CE5A42]/30' : ''
 }
 
 export function FluxoAnual({
@@ -150,7 +150,7 @@ export function FluxoAnual({
               onClick={() => onViewMode(value)}
               aria-pressed={viewMode === value}
               className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
-                viewMode === value ? 'bg-white text-[#1E3A5F] shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                viewMode === value ? 'bg-white text-[#153F78] shadow-sm' : 'text-slate-500 hover:text-slate-700'
               }`}
             >
               {label}
@@ -165,7 +165,7 @@ export function FluxoAnual({
           onClick={() => moveMonth(-1)}
           disabled={focusedMonth === 0}
           aria-label="Mês anterior"
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-[#E6EAF0] bg-white text-[#1E3A5F] shadow-soft transition hover:border-[#1E3A5F] hover:bg-[#E9EFF5] disabled:cursor-not-allowed disabled:opacity-40"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-[#E6EAF0] bg-white text-[#153F78] shadow-soft transition hover:border-[#153F78] hover:bg-[#E5EFFB] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronLeft size={18} />
         </button>
@@ -190,11 +190,11 @@ export function FluxoAnual({
               aria-current={focusedMonth === item.month ? 'true' : undefined}
                 className={`min-w-[104px] shrink-0 rounded-[14px] border bg-white px-4 py-3 text-left shadow-soft transition ${
                   focusedMonth === item.month
-                    ? 'border-[#1E3A5F] bg-[#E9EFF5]'
-                    : `border-[#E6EAF0] hover:border-[#1E3A5F] ${negativeDaySurface(item.closingBalanceCents)}`
+                    ? 'border-[#153F78] bg-[#E5EFFB]'
+                    : `border-[#E6EAF0] hover:border-[#153F78] ${negativeDaySurface(item.closingBalanceCents)}`
                 }`}
             >
-              <span className={`block text-[11px] font-bold uppercase tracking-wide ${focusedMonth === item.month ? 'text-[#1E3A5F]' : 'text-slate-400'}`}>
+              <span className={`block text-[11px] font-bold uppercase tracking-wide ${focusedMonth === item.month ? 'text-[#153F78]' : 'text-slate-400'}`}>
                 {MONTH_SHORT[item.month]}
               </span>
               <span className={`money mt-1 block text-xs font-extrabold ${balanceTone(item.closingBalanceCents)}`}>
@@ -209,7 +209,7 @@ export function FluxoAnual({
           onClick={() => moveMonth(1)}
           disabled={focusedMonth === 11}
           aria-label="Próximo mês"
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-[#E6EAF0] bg-white text-[#1E3A5F] shadow-soft transition hover:border-[#1E3A5F] hover:bg-[#E9EFF5] disabled:cursor-not-allowed disabled:opacity-40"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-[#E6EAF0] bg-white text-[#153F78] shadow-soft transition hover:border-[#153F78] hover:bg-[#E5EFFB] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronRight size={18} />
         </button>
@@ -268,16 +268,16 @@ export function FluxoAnual({
                     <span
                       className={`grid h-11 w-11 shrink-0 place-content-center rounded-xl border text-center transition ${
                         isToday
-                          ? 'border-[#1E3A5F] bg-[#E9EFF5]'
+                          ? 'border-[#153F78] bg-[#E5EFFB]'
                           : weekend
-                            ? 'border-[#F0DDD7] bg-[#FFF8F5]'
+                            ? 'border-[#F6D9CE] bg-[#FFF6F1]'
                             : 'border-[#E6EAF0] bg-[#F8FAFC]'
                       }`}
                     >
-                      <span className={`text-sm font-extrabold leading-none ${isToday ? 'text-[#1E3A5F]' : weekend ? 'text-[#C0604D]' : 'text-slate-500'}`}>
+                      <span className={`text-sm font-extrabold leading-none ${isToday ? 'text-[#153F78]' : weekend ? 'text-[#CE5A42]' : 'text-slate-500'}`}>
                         {day.day}
                       </span>
-                      <span className={`mt-0.5 text-[9px] font-bold leading-none ${weekend ? 'text-[#C0604D]' : 'text-slate-400'}`}>
+                      <span className={`mt-0.5 text-[9px] font-bold leading-none ${weekend ? 'text-[#CE5A42]' : 'text-slate-400'}`}>
                         {weekday}
                       </span>
                     </span>
@@ -289,13 +289,13 @@ export function FluxoAnual({
                       </span>
                       <span className="mt-1 flex flex-wrap gap-1.5">
                         {day.incomeCents > 0 && (
-                          <span className="chip bg-[#EEF4F0] text-[#4A6B53]">+ {formatMoneyCompact(day.incomeCents)}</span>
+                          <span className="chip bg-[#E3F5E9] text-[#3E8A5C]">+ {formatMoneyCompact(day.incomeCents)}</span>
                         )}
                         {day.expenseCents > 0 && (
-                          <span className="chip bg-[#FFF3EF] text-[#C0604D]">− {formatMoneyCompact(day.expenseCents)}</span>
+                          <span className="chip bg-[#FFF0EA] text-[#CE5A42]">− {formatMoneyCompact(day.expenseCents)}</span>
                         )}
                         {(day.toBoxCents > 0 || day.fromBoxCents > 0) && (
-                          <span className="chip bg-[#E9EFF5] text-[#1E3A5F]">Caixinha</span>
+                          <span className="chip bg-[#E5EFFB] text-[#153F78]">Caixinha</span>
                         )}
                       </span>
                     </span>
@@ -312,7 +312,7 @@ export function FluxoAnual({
                           key={transaction.id}
                           type="button"
                           onClick={() => onEditTransaction(transaction)}
-                          className="min-h-8 rounded-lg border border-[#E6EAF0] bg-[#F8FAFC] px-2 py-1 text-[11px] font-medium text-slate-500 transition hover:border-[#1E3A5F] hover:bg-white hover:text-[#1E3A5F]"
+                          className="min-h-8 rounded-lg border border-[#E6EAF0] bg-[#F8FAFC] px-2 py-1 text-[11px] font-medium text-slate-500 transition hover:border-[#153F78] hover:bg-white hover:text-[#153F78]"
                         >
                           {transaction.description} · {formatMoneyCompact(transaction.amountCents)}
                           {transaction.recurrenceDay
@@ -333,13 +333,13 @@ export function FluxoAnual({
         <article className="card !p-3 sm:!p-6">
           <div className="mb-3 flex items-center justify-between gap-3 px-2">
             <p className="flex items-center gap-2 text-xs text-slate-500">
-              <CalendarDays size={15} className="text-[#1E3A5F]" />
+              <CalendarDays size={15} className="text-[#153F78]" />
               Arraste para o lado para ver os 12 meses
             </p>
             <div className="hidden items-center gap-3 text-[11px] font-semibold text-slate-400 sm:flex">
-              <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[#4A6B53]" /> entrada</span>
-              <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[#C0604D]" /> saída</span>
-              <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[#1E3A5F]" /> caixinha</span>
+              <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[#3E8A5C]" /> entrada</span>
+              <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[#CE5A42]" /> saída</span>
+              <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[#153F78]" /> caixinha</span>
             </div>
           </div>
 
@@ -347,7 +347,7 @@ export function FluxoAnual({
             <table className="w-full min-w-[1120px] border-collapse text-left">
               <thead>
                     <tr className="bg-[#F1F5F9]">
-                      <th scope="col" className="sticky left-0 z-10 w-16 bg-[#F1F5F9] px-3 py-3 text-[11px] font-bold uppercase tracking-wider text-[#1E3A5F]">
+                      <th scope="col" className="sticky left-0 z-10 w-16 bg-[#F1F5F9] px-3 py-3 text-[11px] font-bold uppercase tracking-wider text-[#153F78]">
                     Dia
                   </th>
                   {flow.months.map((item) => (
@@ -355,7 +355,7 @@ export function FluxoAnual({
                       <button
                         type="button"
                         onClick={() => onOpenMonth(item.month)}
-                        className="text-[11px] font-extrabold uppercase tracking-wide text-[#1E3A5F] transition hover:text-[#0F2942]"
+                        className="text-[11px] font-extrabold uppercase tracking-wide text-[#153F78] transition hover:text-[#0B2447]"
                         title={`Adicionar lançamento em ${MONTH_NAMES[item.month]}`}
                       >
                         {MONTH_SHORT[item.month]}
@@ -371,10 +371,10 @@ export function FluxoAnual({
                   const rowWeekend = hasDay && isWeekend(flow.year, focusedMonth, day)
 
                   return (
-                    <tr key={day} className="border-t border-[#EEF2F6]">
+                    <tr key={day} className="border-t border-[#E9F1F8]">
                       <th scope="row" className="sticky left-0 z-10 bg-white/95 px-3 py-1.5 text-left backdrop-blur">
                         <span className="block text-[11px] font-bold text-slate-500">{String(day).padStart(2, '0')}</span>
-                        <span className={`mt-0.5 block text-[9px] font-semibold ${rowWeekend ? 'text-[#C0604D]' : 'text-slate-400'}`}>
+                        <span className={`mt-0.5 block text-[9px] font-semibold ${rowWeekend ? 'text-[#CE5A42]' : 'text-slate-400'}`}>
                           {rowWeekday}
                         </span>
                       </th>
@@ -398,11 +398,11 @@ export function FluxoAnual({
                               type="button"
                               onClick={() => onOpenDay(dayFlow.date)}
                               aria-label={`${day} de ${MONTH_NAMES[item.month]}, ${weekday}${isToday ? ', hoje' : ''}: saldo ${formatMoney(dayFlow.balanceCents)}`}
-                              className={`relative w-full rounded-xl px-1.5 py-1.5 transition hover:bg-[#E9EFF5] ${
+                              className={`relative w-full rounded-xl px-1.5 py-1.5 transition hover:bg-[#E5EFFB] ${
                                 dayFlow.balanceCents < 0
                                   ? negativeDaySurface(dayFlow.balanceCents)
                                   : isToday
-                                    ? 'bg-[#E9EFF5] ring-1 ring-[#1E3A5F]'
+                                    ? 'bg-[#E5EFFB] ring-1 ring-[#153F78]'
                                     : dayFlow.transactions.length > 0
                                       ? 'bg-slate-50/70'
                                       : ''
@@ -411,14 +411,14 @@ export function FluxoAnual({
                               <span className={`money block text-[10px] font-bold ${balanceTone(dayFlow.balanceCents)}`}>
                                 {formatMoneyCompact(dayFlow.balanceCents)}
                               </span>
-                              <span className={`mt-0.5 block text-[9px] font-semibold ${weekend ? 'text-[#C0604D]' : 'text-slate-400'}`}>
+                              <span className={`mt-0.5 block text-[9px] font-semibold ${weekend ? 'text-[#CE5A42]' : 'text-slate-400'}`}>
                                 {weekday}
                               </span>
                               <span className="mt-1 flex justify-center gap-1">
-                                {dayFlow.incomeCents > 0 && <i className="h-1.5 w-1.5 rounded-full bg-[#4A6B53]" />}
-                                {dayFlow.expenseCents > 0 && <i className="h-1.5 w-1.5 rounded-full bg-[#C0604D]" />}
+                                {dayFlow.incomeCents > 0 && <i className="h-1.5 w-1.5 rounded-full bg-[#3E8A5C]" />}
+                                {dayFlow.expenseCents > 0 && <i className="h-1.5 w-1.5 rounded-full bg-[#CE5A42]" />}
                                 {(dayFlow.toBoxCents > 0 || dayFlow.fromBoxCents > 0) && (
-                                  <i className="h-1.5 w-1.5 rounded-full bg-[#1E3A5F]" />
+                                  <i className="h-1.5 w-1.5 rounded-full bg-[#153F78]" />
                                 )}
                               </span>
                             </button>
@@ -431,7 +431,7 @@ export function FluxoAnual({
               </tbody>
               <tfoot>
                 <tr className="border-t-2 border-[#E6EAF0] bg-[#F1F5F9]">
-                  <th scope="row" className="sticky left-0 z-10 bg-[#F1F5F9] px-3 py-3 text-[10px] font-extrabold uppercase text-[#1E3A5F]">
+                  <th scope="row" className="sticky left-0 z-10 bg-[#F1F5F9] px-3 py-3 text-[10px] font-extrabold uppercase text-[#153F78]">
                     Fecha
                   </th>
                   {flow.months.map((item) => (

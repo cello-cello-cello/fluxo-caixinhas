@@ -40,28 +40,28 @@ const SHORT_TYPE_LABELS: Record<TransactionType, string> = {
 
 const TYPE_STYLES: Record<TransactionType, { active: string; idle: string; surface: string; text: string }> = {
   entrada: {
-    active: 'border-[#4A6B53] bg-[#EEF4F0] text-[#3A5743]',
-    idle: 'border-slate-200 text-slate-500 hover:border-[#4A6B53] hover:text-[#3A5743]',
-    surface: 'bg-[#EEF4F0] text-[#3A5743]',
-    text: 'text-[#3A5743]',
+    active: 'border-[#3E8A5C] bg-[#E3F5E9] text-[#2F6B47]',
+    idle: 'border-slate-200 text-slate-500 hover:border-[#3E8A5C] hover:text-[#2F6B47]',
+    surface: 'bg-[#E3F5E9] text-[#2F6B47]',
+    text: 'text-[#2F6B47]',
   },
   saida: {
-    active: 'border-[#C0604D] bg-[#FFF3EF] text-[#A64B39]',
-    idle: 'border-slate-200 text-slate-500 hover:border-[#C0604D] hover:text-[#A64B39]',
-    surface: 'bg-[#FFF3EF] text-[#A64B39]',
-    text: 'text-[#A64B39]',
+    active: 'border-[#CE5A42] bg-[#FFF0EA] text-[#B23F2E]',
+    idle: 'border-slate-200 text-slate-500 hover:border-[#CE5A42] hover:text-[#B23F2E]',
+    surface: 'bg-[#FFF0EA] text-[#B23F2E]',
+    text: 'text-[#B23F2E]',
   },
   guardar: {
-    active: 'border-[#1E3A5F] bg-[#E9EFF5] text-[#1E3A5F]',
-    idle: 'border-slate-200 text-slate-500 hover:border-[#1E3A5F] hover:text-[#1E3A5F]',
-    surface: 'bg-[#E9EFF5] text-[#1E3A5F]',
-    text: 'text-[#1E3A5F]',
+    active: 'border-[#153F78] bg-[#E5EFFB] text-[#153F78]',
+    idle: 'border-slate-200 text-slate-500 hover:border-[#153F78] hover:text-[#153F78]',
+    surface: 'bg-[#E5EFFB] text-[#153F78]',
+    text: 'text-[#153F78]',
   },
   resgatar: {
-    active: 'border-[#1E3A5F] bg-[#E9EFF5] text-[#1E3A5F]',
-    idle: 'border-slate-200 text-slate-500 hover:border-[#1E3A5F] hover:text-[#1E3A5F]',
-    surface: 'bg-[#E9EFF5] text-[#1E3A5F]',
-    text: 'text-[#1E3A5F]',
+    active: 'border-[#153F78] bg-[#E5EFFB] text-[#153F78]',
+    idle: 'border-slate-200 text-slate-500 hover:border-[#153F78] hover:text-[#153F78]',
+    surface: 'bg-[#E5EFFB] text-[#153F78]',
+    text: 'text-[#153F78]',
   },
 }
 
@@ -334,10 +334,10 @@ export function LancamentoModal({
           </div>
 
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <span className="chip money bg-[#EEF4F0] text-[#3A5743]">Entradas {formatMoneyCompact(dayIncome)}</span>
-            <span className="chip money bg-[#FFF3EF] text-[#A64B39]">Saídas {formatMoneyCompact(dayExpense)}</span>
+            <span className="chip money bg-[#E3F5E9] text-[#2F6B47]">Entradas {formatMoneyCompact(dayIncome)}</span>
+            <span className="chip money bg-[#FFF0EA] text-[#B23F2E]">Saídas {formatMoneyCompact(dayExpense)}</span>
             {(dayToBox > 0 || dayFromBox > 0) && (
-              <span className="chip money bg-[#E9EFF5] text-[#1E3A5F]">
+              <span className="chip money bg-[#E5EFFB] text-[#153F78]">
                 Caixinhas {formatMoneyCompact(dayToBox)} guard. / {formatMoneyCompact(dayFromBox)} resg.
               </span>
             )}
@@ -359,7 +359,7 @@ export function LancamentoModal({
                 const itemEnd = item.recurrenceEnd ?? defaultRecurrenceEnd(base?.date ?? item.date)
 
                 return (
-                  <li key={item.id} className={`flex items-center gap-2 py-2 ${editingId === item.id ? 'rounded-xl bg-[#E9EFF5] px-2' : ''}`}>
+                  <li key={item.id} className={`flex items-center gap-2 py-2 ${editingId === item.id ? 'rounded-xl bg-[#E5EFFB] px-2' : ''}`}>
                     <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl ${style.surface}`}>
                       <Icon size={16} />
                     </span>
@@ -380,7 +380,7 @@ export function LancamentoModal({
                       onClick={() => startEdit(item)}
                       aria-label={`Editar ${item.description}`}
                       aria-pressed={editingId === item.id}
-                      className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-[#1E3A5F] ring-1 ring-slate-200 transition hover:bg-[#E9EFF5]"
+                      className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-[#153F78] ring-1 ring-slate-200 transition hover:bg-[#E5EFFB]"
                     >
                       <Pencil size={14} />
                     </button>
@@ -391,8 +391,8 @@ export function LancamentoModal({
                       title={pending ? 'Confirmar exclusão' : 'Excluir'}
                       className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl transition ${
                         pending
-                          ? 'bg-[#0F2942] text-white shadow-md ring-2 ring-[#0F2942] ring-offset-2'
-                          : 'bg-white text-slate-500 ring-1 ring-slate-200 hover:bg-slate-50 hover:text-[#0F2942]'
+                          ? 'bg-[#0B2447] text-white shadow-md ring-2 ring-[#0B2447] ring-offset-2'
+                          : 'bg-white text-slate-500 ring-1 ring-slate-200 hover:bg-slate-50 hover:text-[#0B2447]'
                       }`}
                     >
                       <Trash2 size={15} />
@@ -468,13 +468,13 @@ export function LancamentoModal({
           </div>
 
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-[#1E3A5F]/15 bg-[#E9EFF5]/60 px-3 py-2">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-[#153F78]/15 bg-[#E5EFFB]/60 px-3 py-2">
               <label className="flex cursor-pointer items-center gap-2 text-sm font-bold text-slate-800" htmlFor="lancamento-recorrencia">
                 <input
                   id="lancamento-recorrencia"
                   aria-label="Repetir mensalmente"
                   type="checkbox"
-                  className="h-4 w-4 shrink-0 accent-[#1E3A5F]"
+                  className="h-4 w-4 shrink-0 accent-[#153F78]"
                   checked={repeatMonthly}
                   onChange={(event) => setRepeatMonthly(event.target.checked)}
                 />
@@ -485,21 +485,21 @@ export function LancamentoModal({
                   id="lancamento-dia-util"
                   aria-label="Antecipar se cair no fim de semana"
                   type="checkbox"
-                  className="h-4 w-4 shrink-0 accent-[#1E3A5F]"
+                  className="h-4 w-4 shrink-0 accent-[#153F78]"
                   checked={adjustToBusinessDay}
                   onChange={(event) => setAdjustToBusinessDay(event.target.checked)}
                 />
                 Antecipar se cair no fim de semana
               </label>
               {adjustToBusinessDay && (
-                <span className="money text-[11px] font-bold text-[#1E3A5F]">
+                <span className="money text-[11px] font-bold text-[#153F78]">
                   Data efetiva: {formatDate(effectiveDate)}
                 </span>
               )}
             </div>
 
             {repeatMonthly && (
-              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#1E3A5F]/15 bg-white px-3 py-2">
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#153F78]/15 bg-white px-3 py-2">
                 <span className="text-xs font-bold text-slate-500">Repetir até:</span>
                 <select
                   aria-label="Mês final da recorrência"
@@ -531,14 +531,14 @@ export function LancamentoModal({
             )}
 
             {showScope && (
-              <fieldset className="rounded-2xl border border-[#1E3A5F]/15 bg-white p-3.5">
+              <fieldset className="rounded-2xl border border-[#153F78]/15 bg-white p-3.5">
                 <legend className="label px-1">Aplicar alteração ou exclusão</legend>
                 <div className="grid gap-2">
                   <label className="flex cursor-pointer items-start gap-2.5 text-sm text-slate-700">
                     <input
                       type="radio"
                       name="recurrence-scope"
-                      className="mt-1 accent-[#1E3A5F]"
+                      className="mt-1 accent-[#153F78]"
                       checked={scope === 'single'}
                       onChange={() => setScope('single')}
                     />
@@ -551,7 +551,7 @@ export function LancamentoModal({
                     <input
                       type="radio"
                       name="recurrence-scope"
-                      className="mt-1 accent-[#1E3A5F]"
+                      className="mt-1 accent-[#153F78]"
                       checked={scope === 'series'}
                       onChange={() => setScope('series')}
                     />
@@ -656,8 +656,8 @@ export function LancamentoModal({
               }}
               className={`mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border-2 px-4 py-2.5 text-sm font-extrabold transition ${
                 confirmDelete
-                  ? 'border-[#0F2942] bg-[#0F2942] text-white shadow-lift'
-                  : 'border-slate-200 text-slate-600 hover:border-[#0F2942] hover:text-[#0F2942]'
+                  ? 'border-[#0B2447] bg-[#0B2447] text-white shadow-lift'
+                  : 'border-slate-200 text-slate-600 hover:border-[#0B2447] hover:text-[#0B2447]'
               }`}
             >
               <Trash2 size={16} /> {confirmDelete ? 'Confirmar exclusão' : 'Excluir'}

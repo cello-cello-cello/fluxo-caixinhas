@@ -30,14 +30,18 @@ function chunk(type, data) {
 function makeIcon(size, maskable) {
   const rowBytes = size * 3
   const raw = Buffer.alloc((rowBytes + 1) * size)
-  const navy = [30, 58, 95]
-  const moss = [74, 107, 83]
+  const navyStart = [21, 63, 120]
+  const navyEnd = [11, 36, 71]
+  const moss = [62, 138, 92]
   const white = [255, 255, 255]
   const scale = maskable ? 0.72 : 1
   const amplitude = 0.095 * scale
   const thickness = 0.05 * scale
   const upperCenter = -0.105 * scale
   const lowerCenter = 0.105 * scale
+  const feather = Math.max(1 / size, thickness * 0.2)
+  const coverage = (distance) => Math.min(1, Math.max(0, (thickness / 2 + feather - distance) / (2 * feather)))
+  const mix = (base, overlay, amount) => base.map((channel, index) => Math.round(channel + (overlay[index] - channel) * amount))
 
   for (let y = 0; y < size; y += 1) {
     const rowStart = y * (rowBytes + 1)
@@ -45,10 +49,12 @@ function makeIcon(size, maskable) {
     for (let x = 0; x < size; x += 1) {
       const dx = (x + 0.5 - size / 2) / size
       const dy = (y + 0.5 - size / 2) / size
+      const progress = Math.min(1, Math.max(0, (dx + dy + 1) / 2))
+      const base = navyStart.map((channel, index) => Math.round(channel + (navyEnd[index] - channel) * progress))
       const wave = Math.sin((dx + 0.5) * Math.PI * 2) * amplitude
-      const upperWave = Math.abs(dy - (upperCenter + wave)) <= thickness / 2
-      const lowerWave = Math.abs(dy - (lowerCenter + wave)) <= thickness / 2
-      const color = upperWave ? white : lowerWave ? moss : navy
+      const upper = coverage(Math.abs(dy - (upperCenter + wave)))
+      const lower = coverage(Math.abs(dy - (lowerCenter + wave)))
+      const color = mix(mix(base, moss, lower), white, upper)
       const index = rowStart + 1 + x * 3
       raw[index] = color[0]
       raw[index + 1] = color[1]

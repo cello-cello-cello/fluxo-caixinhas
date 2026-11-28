@@ -41,7 +41,7 @@ export function Donut({ segments, title, subtitle, control, fullTotal = false }:
           <h3 className="text-[15px] font-bold text-slate-900">{title}</h3>
           {subtitle && <p className="mt-1 text-xs text-slate-400">{subtitle}</p>}
         </div>
-        <span className="chip shrink-0 bg-[#E9EFF5] text-[#1E3A5F]">{total > 0 ? '100%' : '—'}</span>
+        <span className="chip shrink-0 bg-[#E5EFFB] text-[#153F78]">{total > 0 ? '100%' : '—'}</span>
       </div>
       {control && <div className="mb-5">{control}</div>}
 
@@ -68,7 +68,7 @@ export function Donut({ segments, title, subtitle, control, fullTotal = false }:
           <div className="absolute inset-0 grid place-items-center text-center">
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">Total</p>
-              <p className="money mt-1 text-lg font-extrabold text-[#0F2942]">
+              <p className="money mt-1 text-lg font-extrabold text-[#0B2447]">
                 {fullTotal ? formatMoney(total) : formatMoneyCompact(total)}
               </p>
             </div>
@@ -85,8 +85,8 @@ export function Donut({ segments, title, subtitle, control, fullTotal = false }:
                   style={{ backgroundColor: segment.color }}
                 />
                 <span className="min-w-0 flex-1 truncate text-sm text-slate-600">{segment.label}</span>
-                <span className="money text-sm font-bold text-[#0F2942]">{formatMoney(segment.value)}</span>
-                <span className="money w-9 text-right text-xs font-semibold text-[#1E3A5F]">{percent}%</span>
+                <span className="money text-sm font-bold text-[#0B2447]">{formatMoney(segment.value)}</span>
+                <span className="money w-9 text-right text-xs font-semibold text-[#153F78]">{percent}%</span>
               </div>
             )
           })}

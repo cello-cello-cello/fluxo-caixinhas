@@ -24,7 +24,7 @@ describe('Tour de boas-vindas', () => {
     act(() => vi.advanceTimersByTime(1200))
 
     const tour = screen.getByRole('dialog', { name: TOUR_DIALOG })
-    expect(within(tour).getByText('1 de 6')).toBeInTheDocument()
+    expect(within(tour).getByText('1 de 7')).toBeInTheDocument()
     expect(within(tour).getByText('Fluxo diário')).toBeInTheDocument()
     expect(localStorage.getItem(ONBOARDING_KEY)).toBeNull()
 
@@ -43,20 +43,21 @@ describe('Tour de boas-vindas', () => {
     expect(screen.queryByRole('dialog', { name: TOUR_DIALOG })).not.toBeInTheDocument()
   })
 
-  it('percorre os seis passos, salva no fim e retorna o foco para o Fluxo', () => {
+  it('percorre os sete passos, salva no fim e retorna o foco para o Fluxo', () => {
     render(<App />)
     act(() => vi.advanceTimersByTime(1200))
 
     let tour = screen.getByRole('dialog', { name: TOUR_DIALOG })
     expect(within(tour).getByRole('button', { name: 'Anterior' })).toBeDisabled()
 
-    for (let step = 2; step <= 6; step += 1) {
+    for (let step = 2; step <= 7; step += 1) {
       fireEvent.click(within(tour).getByRole('button', { name: 'Próximo' }))
       tour = screen.getByRole('dialog', { name: TOUR_DIALOG })
-      expect(within(tour).getByText(`${step} de 6`)).toBeInTheDocument()
+      expect(within(tour).getByText(`${step} de 7`)).toBeInTheDocument()
+      if (step === 5) expect(within(tour).getByText('Comprovantes')).toBeInTheDocument()
     }
 
-    expect(within(tour).getByText('6 de 6')).toBeInTheDocument()
+    expect(within(tour).getByText('7 de 7')).toBeInTheDocument()
     expect(within(tour).getByText('Seus Dados e Backup')).toBeInTheDocument()
     fireEvent.click(within(tour).getByRole('button', { name: 'Começar a usar' }))
 
@@ -75,7 +76,7 @@ describe('Tour de boas-vindas', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Rever tour de boas-vindas' }))
 
     const tour = screen.getByRole('dialog', { name: TOUR_DIALOG })
-    expect(within(tour).getByText('1 de 6')).toBeInTheDocument()
+    expect(within(tour).getByText('1 de 7')).toBeInTheDocument()
     expect(localStorage.getItem(ONBOARDING_KEY)).toBe('true')
   })
 })

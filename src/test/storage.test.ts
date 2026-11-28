@@ -12,7 +12,7 @@ describe('importação e validação', () => {
   it('aceita um JSON completo válido', () => {
     const original = createInitialState(2026)
     original.initialBalanceCents = 10_000
-    original.boxes = [{ id: 'b1', name: 'Reserva', color: '#1E3A5F', balanceCents: 2_000, goalCents: 9_000 }]
+    original.boxes = [{ id: 'b1', name: 'Reserva', color: '#153F78', balanceCents: 2_000, goalCents: 9_000 }]
     original.transactions = [
       { id: 't1', date: '2026-01-02', description: 'Salário', category: 'Outros', type: 'entrada', amountCents: 5_000 },
     ]
@@ -37,14 +37,14 @@ describe('importação e validação', () => {
 
     expect(imported?.boxes).toHaveLength(1)
     expect(imported?.boxes[0].balanceCents).toBe(0)
-    expect(imported?.boxes[0].color).toBe('#4A6B53')
+    expect(imported?.boxes[0].color).toBe('#3E8A5C')
     expect(imported?.transactions).toHaveLength(1)
     expect(imported?.transactions[0].id).toBe('ok')
   })
 
   it('lê CSV em pt-BR e resolve caixinha por nome', () => {
     const state = createInitialState(2026)
-    state.boxes = [{ id: 'b1', name: 'Viagem', color: '#4A6B53', balanceCents: 0, goalCents: 1_000 }]
+    state.boxes = [{ id: 'b1', name: 'Viagem', color: '#3E8A5C', balanceCents: 0, goalCents: 1_000 }]
 
     const csv = [
       'data;descricao;categoria;tipo;valor;caixinha_id;caixinha_nome',
@@ -76,7 +76,7 @@ describe('importação e validação', () => {
 
   it('exporta o saldo da caixinha já propagado para o ano selecionado', () => {
     const state = createInitialState(2027)
-    state.boxes = [{ id: 'b1', name: 'Viagem', color: '#4A6B53', balanceCents: 1_000, goalCents: 10_000 }]
+    state.boxes = [{ id: 'b1', name: 'Viagem', color: '#3E8A5C', balanceCents: 1_000, goalCents: 10_000 }]
     state.transactions = [
       { id: 'g1', date: '2026-05-01', description: 'Guardar', category: 'Caixinhas', type: 'guardar', amountCents: 2_000, boxId: 'b1' },
     ]
@@ -237,7 +237,7 @@ describe('importação e validação', () => {
     state.boxes = [{
       id: 'b1',
       name: 'Viagem',
-      color: '#4A6B53',
+      color: '#3E8A5C',
       balanceCents: 0,
       goalCents: 10_000,
       targetMonth: '2027-12',
@@ -297,5 +297,52 @@ describe('importação e validação', () => {
     expect(csv).toContain('2027-01-15')
     expect(csv).toContain('2027-12-15')
     expect(csv).not.toContain('2026-12-15')
+  })
+
+  it('preserva comprovantes no backup e remove vínculos órfãos', () => {
+    const state = createInitialState(2026)
+    state.transactions = [{
+      id: 't1',
+      date: '2026-05-10',
+      description: 'Telefone',
+      category: 'Outros',
+      type: 'saida',
+      amountCents: 8_790,
+    }]
+    state.receipts = [
+      {
+        id: 'r1',
+        fileName: 'conta.png',
+        mimeType: 'image/png',
+        sizeBytes: 1024,
+        dataUrl: 'data:image/png;base64,aGVsbG8=',
+        amountCents: 8_790,
+        date: '2026-05-10',
+        category: 'Telefone',
+        note: 'Conta de maio',
+        transactionId: 't1',
+        createdAt: '2026-05-11T12:00:00.000Z',
+      },
+      {
+        id: 'r2',
+        fileName: 'orfao.pdf',
+        mimeType: 'application/pdf',
+        sizeBytes: 2048,
+        dataUrl: 'data:application/pdf;base64,aGVsbG8=',
+        amountCents: 1_000,
+        date: '2026-05-12',
+        category: 'Inválida' as never,
+        note: '',
+        transactionId: 'inexistente',
+        createdAt: '2026-05-12T12:00:00.000Z',
+      },
+    ]
+
+    const imported = parseJsonImport(JSON.stringify(state))
+
+    expect(imported?.receipts).toHaveLength(2)
+    expect(imported?.receipts[0]).toEqual(state.receipts[0])
+    expect(imported?.receipts[1].category).toBe('Outros')
+    expect(imported?.receipts[1].transactionId).toBeUndefined()
   })
 })
