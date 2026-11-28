@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import html from '../../index.html?raw'
+import iconGenerator from '../../scripts/generate-icons.mjs?raw'
 import viteConfig from '../../vite.config.ts?raw'
 import appleIcon from '../../public/apple-touch-icon.png?inline'
 import icon192 from '../../public/icon-192.png?inline'
@@ -30,14 +31,24 @@ describe('ícones da aplicação', () => {
     expect(pngDimensions(dataUrl)).toEqual([size, size])
   })
 
-  it('declara o ícone touch com tamanho no HTML', () => {
-    expect(html).toContain('<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />')
+  it('declara o ícone touch versionado no HTML', () => {
+    expect(html).toContain('<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />')
   })
 
-  it('configura o manifest.json e registra os ícones no plugin PWA', () => {
+  it('configura o manifest.json com ícones versionados', () => {
     expect(viteConfig).toContain("manifestFilename: 'manifest.json'")
-    expect(viteConfig).toContain("src: '/apple-touch-icon.png', sizes: '180x180'")
-    expect(viteConfig).toContain("src: '/icon-192.png', sizes: '192x192'")
-    expect(viteConfig).toContain("src: '/icon-512.png', sizes: '512x512'")
+    expect(viteConfig).toContain("src: '/apple-touch-icon.png?v=3', sizes: '180x180'")
+    expect(viteConfig).toContain("src: '/icon-192.png?v=3', sizes: '192x192'")
+    expect(viteConfig).toContain("src: '/icon-512.png?v=3', sizes: '512x512'")
+    expect(viteConfig).toContain("src: '/icon-maskable-192.png?v=3', sizes: '192x192'")
+    expect(viteConfig).toContain("src: '/icon-maskable-512.png?v=3', sizes: '512x512'")
+    expect(viteConfig).toContain('ignoreURLParametersMatching: [/^v$/]')
+  })
+
+  it('mantém o símbolo pequeno sobre fundo azul-marinho sólido', () => {
+    expect(iconGenerator).toContain('const navy = [21, 63, 120]')
+    expect(iconGenerator).toContain('const scale = 0.53')
+    expect(iconGenerator).not.toContain('maskable ? 0.72 : 1')
+    expect(iconGenerator).not.toContain('navyEnd')
   })
 })
