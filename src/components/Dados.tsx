@@ -198,8 +198,8 @@ export function Dados({
             </p>
           )}
           <p className="mt-4 text-[11px] text-slate-400">{backupLabel()}</p>
-          <p className="mt-1 text-[11px] text-slate-400">Espaço local usado: {formatFileSize(getLocalStorageUsageBytes())}</p>
-          <p className="mt-2 text-xs text-slate-400">CSV em pt-BR para planilhas.</p>
+          <p className="mt-1 text-[11px] text-slate-400">Espaço local usado (inclui comprovantes e cofre): {formatFileSize(getLocalStorageUsageBytes())}</p>
+          <p className="mt-2 text-xs text-slate-400">O JSON inclui os itens do cofre. CSV em pt-BR para planilhas.</p>
         </article>
 
         <article className="card flex h-full flex-col p-5 sm:p-6">

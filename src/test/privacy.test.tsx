@@ -191,4 +191,44 @@ describe('Modo Privacidade', () => {
     expect(screen.getAllByText('R$ ••••').length).toBeGreaterThan(0)
     expect(hasValue('87,90')).toBe(false)
   })
+
+  it('mascara os cartões do cofre e oculta pré-visualizações de documentos', () => {
+    const state = createInitialState()
+    state.vault = [
+      {
+        id: 'v1',
+        kind: 'consulta',
+        title: 'Dados do banco',
+        category: 'Dados Bancários',
+        note: '',
+        fields: [{ id: 'f1', label: 'Agência', value: '1234-5' }],
+        createdAt: '2026-05-11T12:00:00.000Z',
+      },
+      {
+        id: 'v2',
+        kind: 'documento',
+        title: 'Contrato',
+        category: 'Documento',
+        note: '',
+        fileName: 'contrato.png',
+        mimeType: 'image/png',
+        sizeBytes: 1024,
+        dataUrl: 'data:image/png;base64,aGVsbG8=',
+        createdAt: '2026-05-12T12:00:00.000Z',
+      },
+    ]
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+    localStorage.setItem(PRIVACY_KEY, 'true')
+
+    render(<App />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Comprovantes' })[0])
+    fireEvent.click(screen.getByRole('tab', { name: 'Cofre Fixo' }))
+
+    expect(screen.getByText('••••••')).toBeInTheDocument()
+    expect(screen.getByText('Pré-visualização oculta')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copiar' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Ver arquivo' })).toBeDisabled()
+    expect(hasValue('1234-5')).toBe(false)
+    expect(document.querySelector('img[src^="data:"]')).toBeNull()
+  })
 })

@@ -1,8 +1,8 @@
 import { carryIn, expandTransactions } from './calc'
-import { BOX_COLORS } from './constants'
-import { isoDate, isValidIsoDate, todayIso } from './dates'
+import { BOX_COLORS, VAULT_CATEGORIES } from './constants'
+import { addDaysIso, isoDate, isValidIsoDate, todayIso } from './dates'
 import { classifyInvoiceItem } from './invoices'
-import type { AppState, Box, CardInvoice, CardInvoiceItem, CreditCard, InvoiceItemKind, Receipt, ReceiptCategory, Transaction, TransactionType } from '../types'
+import type { AppState, Box, CardInvoice, CardInvoiceItem, CreditCard, InvoiceItemKind, Receipt, ReceiptCategory, Transaction, TransactionType, VaultCategory, VaultDocument, VaultField, VaultItem } from '../types'
 
 const STORAGE_KEY = 'fluxo-caixinhas:v1'
 const BACKUP_KEY = 'fluxo-caixinhas:backup'
@@ -21,7 +21,7 @@ export function createId(): string {
 }
 
 export function createInitialState(year = new Date().getFullYear()): AppState {
-  return { version: 1, year, initialBalanceCents: 0, boxes: [], cards: [], cardInvoices: [], transactions: [], receipts: [] }
+  return { version: 1, year, initialBalanceCents: 0, boxes: [], cards: [], cardInvoices: [], transactions: [], receipts: [], vault: [] }
 }
 
 export function createDemoState(year = new Date().getFullYear()): AppState {
@@ -158,6 +158,30 @@ export function createDemoState(year = new Date().getFullYear()): AppState {
       },
     ],
     receipts: [],
+    vault: [
+      {
+        id: 'demo-vault-pix',
+        kind: 'consulta',
+        title: 'Chave Pix',
+        category: 'Chave Pix',
+        note: 'Chave principal para receber transferências.',
+        fields: [{ id: 'demo-vault-pix-email', label: 'E-mail', value: 'contato@exemplo.com' }],
+        createdAt: new Date().toISOString(),
+      },
+      {
+        id: 'demo-vault-seguro',
+        kind: 'documento',
+        title: 'Seguro do apartamento',
+        category: 'Documento',
+        note: 'Renovação anual da apólice.',
+        expiresOn: addDaysIso(todayIso(), 20),
+        fileName: 'seguro.png',
+        mimeType: 'image/png',
+        sizeBytes: 1024,
+        dataUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==',
+        createdAt: new Date().toISOString(),
+      },
+    ],
   }
 }
 
@@ -427,6 +451,71 @@ function sanitizeReceipt(value: unknown, transactionIds: Set<string>): Receipt |
   }
 }
 
+function toCreatedAt(value: unknown): string {
+  return typeof value === 'string' && !Number.isNaN(Date.parse(value))
+    ? value
+    : new Date().toISOString()
+}
+
+function sanitizeVaultField(value: unknown): VaultField | null {
+  if (!isRecord(value)) return null
+  const label = typeof value.label === 'string' ? value.label.trim().slice(0, 60) : ''
+  const fieldValue = typeof value.value === 'string' ? value.value.trim().slice(0, 240) : ''
+  if (!label || !fieldValue) return null
+  return {
+    id: typeof value.id === 'string' && value.id.trim() ? value.id : createId(),
+    label,
+    value: fieldValue,
+  }
+}
+
+function sanitizeVaultItem(value: unknown): VaultItem | null {
+  if (!isRecord(value)) return null
+  const title = typeof value.title === 'string' ? value.title.trim().slice(0, 80) : ''
+  if (!title) return null
+
+  const category: VaultCategory = VAULT_CATEGORIES.includes(value.category as VaultCategory)
+    ? value.category as VaultCategory
+    : 'Outros'
+  const common = {
+    id: typeof value.id === 'string' && value.id.trim() ? value.id : createId(),
+    title,
+    category,
+    note: typeof value.note === 'string' ? value.note.trim().slice(0, 140) : '',
+    expiresOn: optionalDate(value.expiresOn),
+    createdAt: toCreatedAt(value.createdAt),
+  }
+
+  if (value.kind === 'consulta') {
+    const fields = Array.isArray(value.fields)
+      ? value.fields.map(sanitizeVaultField).filter((field): field is VaultField => field !== null)
+      : []
+    if (fields.length === 0) return null
+    return { ...common, kind: 'consulta', fields }
+  }
+
+  if (value.kind === 'documento' && typeof value.dataUrl === 'string' && /^data:(image\/|application\/pdf)/.test(value.dataUrl)) {
+    const dataUrl = value.dataUrl
+    const mimeType = typeof value.mimeType === 'string'
+      && (/^image\//.test(value.mimeType) || value.mimeType === 'application/pdf')
+      ? value.mimeType
+      : dataUrl.startsWith('data:application/pdf')
+        ? 'application/pdf'
+        : 'image/jpeg'
+    const document: VaultDocument = {
+      ...common,
+      kind: 'documento',
+      fileName: typeof value.fileName === 'string' && value.fileName.trim() ? value.fileName.trim() : 'documento',
+      mimeType,
+      sizeBytes: Math.max(0, toInteger(value.sizeBytes)),
+      dataUrl,
+    }
+    return document
+  }
+
+  return null
+}
+
 export function sanitizeState(value: unknown): AppState | null {
   if (!isRecord(value) || value.version !== 1) return null
 
@@ -459,6 +548,11 @@ export function sanitizeState(value: unknown): AppState | null {
         .map((item) => sanitizeReceipt(item, transactionIds))
         .filter((item): item is Receipt => item !== null)
     : []
+  const vault = Array.isArray(value.vault)
+    ? value.vault
+        .map(sanitizeVaultItem)
+        .filter((item): item is VaultItem => item !== null)
+    : []
 
   return {
     version: 1,
@@ -469,6 +563,7 @@ export function sanitizeState(value: unknown): AppState | null {
     cardInvoices,
     transactions: cleanTransactions,
     receipts,
+    vault,
   }
 }
 

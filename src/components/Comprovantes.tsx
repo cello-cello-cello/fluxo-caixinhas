@@ -14,14 +14,19 @@ import {
   RECEIPT_CATEGORIES,
 } from '../lib/receipts'
 import { createId } from '../lib/storage'
-import type { Receipt, ReceiptCategory, Transaction } from '../types'
+import type { Receipt, ReceiptCategory, Transaction, VaultItem } from '../types'
+import { Cofre } from './Cofre'
 
 interface ComprovantesProps {
   receipts: Receipt[]
   transactions: Transaction[]
+  vault: VaultItem[]
   onCreate: (receipt: Receipt, transaction?: Transaction) => void
   onUpdate: (receipt: Receipt) => void
   onDelete: (id: string) => void
+  onCreateVault: (item: VaultItem) => void
+  onUpdateVault: (item: VaultItem) => void
+  onDeleteVault: (id: string) => void
   onToast: (message: string) => void
   prefill?: Receipt | null
   onPrefillHandled?: () => void
@@ -56,10 +61,26 @@ function findMatchingLaunch(transactions: Transaction[], date: string, amount: s
   ))
 }
 
-export function Comprovantes({ receipts, transactions, onCreate, onUpdate, onDelete, onToast, prefill, onPrefillHandled }: ComprovantesProps) {
+type Section = 'mes' | 'cofre'
+
+export function Comprovantes({
+  receipts,
+  transactions,
+  vault,
+  onCreate,
+  onUpdate,
+  onDelete,
+  onCreateVault,
+  onUpdateVault,
+  onDeleteVault,
+  onToast,
+  prefill,
+  onPrefillHandled,
+}: ComprovantesProps) {
   const { formatBRL } = usePrivacy()
   const fileInput = useRef<HTMLInputElement>(null)
   const pendingInput = useRef<HTMLInputElement>(null)
+  const [section, setSection] = useState<Section>('mes')
   const [month, setMonth] = useState('todos')
   const [category, setCategory] = useState<'todos' | ReceiptCategory>('todos')
   const [search, setSearch] = useState('')
@@ -158,6 +179,7 @@ export function Comprovantes({ receipts, transactions, onCreate, onUpdate, onDel
 
   useEffect(() => {
     if (!prefill || !onPrefillHandled) return
+    setSection('mes')
     openPrepared(prefill)
     setLaunchAlso(false)
     onPrefillHandled()
@@ -280,6 +302,37 @@ export function Comprovantes({ receipts, transactions, onCreate, onUpdate, onDel
         <p className="mt-1 text-sm text-slate-500">Guarde contas, boletos e prints com valor, tipo e data organizados.</p>
       </header>
 
+      <div role="tablist" aria-label="Seções de comprovantes" className="mb-5 grid grid-cols-2 gap-1 rounded-2xl border border-[#E6EAF0] bg-white p-1 shadow-soft">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={section === 'mes'}
+          onClick={() => setSection('mes')}
+          className={`min-h-10 rounded-xl px-3 text-xs font-extrabold transition sm:text-sm ${section === 'mes' ? 'bg-[#153F78] text-white shadow-sm' : 'text-slate-500 hover:bg-slate-50'}`}
+        >
+          Comprovantes do Mês
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={section === 'cofre'}
+          onClick={() => setSection('cofre')}
+          className={`min-h-10 rounded-xl px-3 text-xs font-extrabold transition sm:text-sm ${section === 'cofre' ? 'bg-[#153F78] text-white shadow-sm' : 'text-slate-500 hover:bg-slate-50'}`}
+        >
+          Cofre Fixo
+        </button>
+      </div>
+
+      {section === 'cofre' ? (
+        <Cofre
+          items={vault}
+          onCreate={onCreateVault}
+          onUpdate={onUpdateVault}
+          onDelete={onDeleteVault}
+          onToast={onToast}
+        />
+      ) : (
+        <>
       <article data-tour="receipt-upload" className="card mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-[15px] font-bold text-slate-900">Enviar comprovante</p>
@@ -665,6 +718,8 @@ export function Comprovantes({ receipts, transactions, onCreate, onUpdate, onDel
             </div>
           </div>
         </div>
+      )}
+        </>
       )}
     </section>
   )

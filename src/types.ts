@@ -93,6 +93,38 @@ export interface Receipt {
   createdAt: string
 }
 
+export type VaultCategory = 'Documento' | 'Chave Pix' | 'Dados Bancários' | 'CPF/CNPJ' | 'Instalação' | 'Outros'
+
+export interface VaultField {
+  id: string
+  label: string
+  value: string
+}
+
+interface VaultItemBase {
+  id: string
+  title: string
+  category: VaultCategory
+  note: string
+  expiresOn?: string
+  createdAt: string
+}
+
+export interface VaultDocument extends VaultItemBase {
+  kind: 'documento'
+  fileName: string
+  mimeType: string
+  sizeBytes: number
+  dataUrl: string
+}
+
+export interface VaultQuickCard extends VaultItemBase {
+  kind: 'consulta'
+  fields: VaultField[]
+}
+
+export type VaultItem = VaultDocument | VaultQuickCard
+
 export interface AppState {
   version: 1
   year: number
@@ -102,6 +134,7 @@ export interface AppState {
   cardInvoices: CardInvoice[]
   transactions: Transaction[]
   receipts: Receipt[]
+  vault: VaultItem[]
 }
 
 export interface DayFlow {

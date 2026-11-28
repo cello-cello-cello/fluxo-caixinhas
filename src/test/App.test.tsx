@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import App from '../App'
-import { formatDate, formatFriendlyDate, isoDate, MONTH_NAMES, todayIso } from '../lib/dates'
+import { addDaysIso, formatDate, formatFriendlyDate, isoDate, MONTH_NAMES, todayIso } from '../lib/dates'
 import { buildInstallmentTransactions } from '../lib/invoices'
 import { readPdfInvoiceLines } from '../lib/pdfInvoice'
 import { formatBRL } from '../lib/money'
@@ -1229,5 +1229,70 @@ describe('aplicação', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Editar comprovante' })
     expect(within(dialog).getByLabelText('Valor (R$)')).toHaveValue('87,90')
     expect(within(dialog).getByLabelText('Observação curta')).toHaveValue('Boleto pendente')
+  })
+
+  it('cria um cartão de consulta rápida no cofre, copia e guarda a validade no backup', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(createInitialState(new Date().getFullYear())))
+
+    render(<App />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Comprovantes' })[0])
+    fireEvent.click(screen.getByRole('tab', { name: 'Cofre Fixo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Criar consulta rápida' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Novo item do cofre' })
+    fireEvent.change(within(dialog).getByLabelText('Título'), { target: { value: 'Minha chave' } })
+    fireEvent.change(within(dialog).getByLabelText('Categoria'), { target: { value: 'Chave Pix' } })
+    fireEvent.change(within(dialog).getByLabelText('Rótulo do campo 1'), { target: { value: 'Chave Pix' } })
+    fireEvent.change(within(dialog).getByLabelText('Valor do campo 1'), { target: { value: 'chave@exemplo.com' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Adicionar campo' }))
+    fireEvent.change(within(dialog).getByLabelText('Rótulo do campo 2'), { target: { value: 'Banco' } })
+    fireEvent.change(within(dialog).getByLabelText('Valor do campo 2'), { target: { value: 'Conta corrente' } })
+    fireEvent.change(within(dialog).getByLabelText('Validade ou renovação (opcional)'), {
+      target: { value: addDaysIso(todayIso(), 7) },
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar no cofre' }))
+
+    expect(screen.getByText('Vence em 7 dias')).toBeInTheDocument()
+    expect(screen.getByText('chave@exemplo.com')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar' }))
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('Chave Pix: chave@exemplo.com\nBanco: Conta corrente'))
+    expect(await screen.findByText('Copiado!')).toBeInTheDocument()
+
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
+    expect(stored.vault).toHaveLength(1)
+    expect(stored.vault[0]).toMatchObject({ kind: 'consulta', title: 'Minha chave', category: 'Chave Pix' })
+    expect(stored.vault[0].fields).toHaveLength(2)
+  })
+
+  it('envia um documento para o cofre e abre a visualização', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(createInitialState(new Date().getFullYear())))
+
+    render(<App />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Comprovantes' })[0])
+    fireEvent.click(screen.getByRole('tab', { name: 'Cofre Fixo' }))
+
+    const input = screen.getByLabelText('Enviar arquivo para o cofre') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [new File(['documento'], 'seguro.png', { type: 'image/png' })] } })
+
+    const dialog = await screen.findByRole('dialog', { name: 'Novo item do cofre' })
+    fireEvent.change(within(dialog).getByLabelText('Título'), { target: { value: 'Seguro da casa' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar no cofre' }))
+
+    expect(screen.getByText(/seguro\.png/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Ver arquivo' }))
+    expect(screen.getByRole('dialog', { name: 'Visualizar documento do cofre' })).toBeInTheDocument()
+
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
+    expect(stored.vault).toHaveLength(1)
+    expect(stored.vault[0]).toMatchObject({
+      kind: 'documento',
+      title: 'Seguro da casa',
+      fileName: 'seguro.png',
+      mimeType: 'image/png',
+    })
+    expect(stored.vault[0].dataUrl).toMatch(/^data:image\/png;base64,/)
   })
 })

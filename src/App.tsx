@@ -41,7 +41,7 @@ import {
   saveState,
 } from './lib/storage'
 import type { BackupInfo } from './lib/storage'
-import type { AppState, Box, CardInvoice, CreditCard, Receipt, RecurrenceChange, Transaction, TransactionType } from './types'
+import type { AppState, Box, CardInvoice, CreditCard, Receipt, RecurrenceChange, Transaction, TransactionType, VaultItem } from './types'
 
 type Tab = 'fluxo' | 'caixinhas' | 'cartoes' | 'comprovantes' | 'graficos' | 'dados'
 
@@ -544,6 +544,22 @@ export default function App() {
     setToast('Comprovante excluído.')
   }
 
+  function createVaultItem(item: VaultItem) {
+    setState((previous) => ({ ...previous, vault: [item, ...previous.vault] }))
+  }
+
+  function updateVaultItem(item: VaultItem) {
+    setState((previous) => ({
+      ...previous,
+      vault: previous.vault.map((candidate) => candidate.id === item.id ? item : candidate),
+    }))
+  }
+
+  function deleteVaultItem(id: string) {
+    setState((previous) => ({ ...previous, vault: previous.vault.filter((item) => item.id !== id) }))
+    setToast('Item do cofre excluído.')
+  }
+
   function reset() {
     setState(createInitialState())
     setDemoBackup(null)
@@ -685,9 +701,13 @@ export default function App() {
           <Comprovantes
             receipts={state.receipts}
             transactions={state.transactions}
+            vault={state.vault}
             onCreate={createReceipt}
             onUpdate={updateReceipt}
             onDelete={deleteReceipt}
+            onCreateVault={createVaultItem}
+            onUpdateVault={updateVaultItem}
+            onDeleteVault={deleteVaultItem}
             onToast={setToast}
             prefill={receiptPrefill}
             onPrefillHandled={clearReceiptPrefill}

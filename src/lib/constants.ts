@@ -1,4 +1,4 @@
-import type { TransactionType } from '../types'
+import type { TransactionType, VaultCategory } from '../types'
 
 export const CHART_COLORS = {
   navy: '#153F78',
@@ -53,6 +53,15 @@ export const TRANSACTION_TYPES: { value: TransactionType; label: string }[] = [
   { value: 'saida', label: 'Saída' },
   { value: 'guardar', label: 'Guardar na caixinha' },
   { value: 'resgatar', label: 'Resgatar da caixinha' },
+]
+
+export const VAULT_CATEGORIES: VaultCategory[] = [
+  'Documento',
+  'Chave Pix',
+  'Dados Bancários',
+  'CPF/CNPJ',
+  'Instalação',
+  'Outros',
 ]
 
 export const BOX_COLORS = [

@@ -345,4 +345,53 @@ describe('importação e validação', () => {
     expect(imported?.receipts[1].category).toBe('Outros')
     expect(imported?.receipts[1].transactionId).toBeUndefined()
   })
+
+  it('preserva os itens do cofre no backup e descarta registros inválidos', () => {
+    const state = createInitialState(2026)
+    state.vault = [
+      {
+        id: 'v1',
+        kind: 'consulta',
+        title: 'Chave Pix',
+        category: 'Chave Pix',
+        note: 'Chave principal',
+        fields: [{ id: 'f1', label: 'E-mail', value: 'chave@exemplo.com' }],
+        createdAt: '2026-05-11T12:00:00.000Z',
+      },
+      {
+        id: 'v2',
+        kind: 'documento',
+        title: 'Seguro',
+        category: 'Documento',
+        note: 'Apólice',
+        expiresOn: '2027-05-11',
+        fileName: 'seguro.png',
+        mimeType: 'image/png',
+        sizeBytes: 1024,
+        dataUrl: 'data:image/png;base64,aGVsbG8=',
+        createdAt: '2026-05-12T12:00:00.000Z',
+      },
+    ]
+
+    const imported = parseJsonImport(JSON.stringify(state))
+
+    expect(imported?.vault).toHaveLength(2)
+    expect(imported?.vault[0]).toEqual(state.vault[0])
+    expect(imported?.vault[1]).toEqual(state.vault[1])
+
+    const sanitized = sanitizeState({
+      version: 1,
+      year: 2026,
+      initialBalanceCents: 0,
+      boxes: [],
+      vault: [
+        { kind: 'consulta', title: 'Vazio', fields: [] },
+        { kind: 'documento', title: 'Texto', dataUrl: 'data:text/plain;base64,aGVsbG8=' },
+        { kind: 'consulta', title: 'Sem categoria', category: 'Errada', fields: [{ label: 'Chave', value: '123' }] },
+      ],
+    })
+
+    expect(sanitized?.vault).toHaveLength(1)
+    expect(sanitized?.vault[0]).toMatchObject({ kind: 'consulta', title: 'Sem categoria', category: 'Outros' })
+  })
 })
